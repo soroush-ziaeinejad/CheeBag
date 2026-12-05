@@ -76,6 +76,7 @@
 .tabs a:hover { background:var(--card); color:var(--ink); }
 .tabs a.on { background:var(--ink); color:#fff; }
 .picks { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:16px; }
+@media (min-width: 1000px) { .picks { grid-template-columns:repeat(5, minmax(0, 1fr)); } }   /* 10 picks: two full rows */
 .pick { display:flex; flex-direction:column; overflow:hidden; text-decoration:none; transition:border-color .15s; }
 .pick:hover { border-color:#c9a9ae; }
 .pick .img { position:relative; aspect-ratio:1.15; background:#fff; border-bottom:1px solid var(--line); }

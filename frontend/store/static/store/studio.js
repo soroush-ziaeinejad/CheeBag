@@ -50,6 +50,10 @@
     b.hidden = false;
   }
   const clearBanner = () => { $("[data-st-banner]").hidden = true; };
+  // CHEE decided the photo isn't a room: no previews or sets for it (rooms analysed before this check count as rooms)
+  const notRoom = () => state.analysis?.is_room === false;
+  const warnNotRoom = () => banner("warn", "CHEE can only place products in a photo of a room or living space, such as a living room, "
+    + "bedroom, kitchen or patio. Please upload a different photo.", "This doesn't look like a room");
   function showError(e) {
     if (e.status === 429) return banner("limit", e.message, "Limit reached");
     if (e.status === 503) return banner("warn", e.message, "Not available yet");
@@ -149,6 +153,8 @@
       const ul = node("ul", "st-spots"); a.free_spots.forEach((s) => ul.append(node("li", null, s))); parts.push(ul);
     }
     box.replaceChildren(...parts);
+    $("[data-st-plan] button").disabled = notRoom();
+    if (notRoom()) warnNotRoom();
   }
 
   function drawPhoto() {
@@ -256,12 +262,13 @@
     box.hidden = !n;
     studio.querySelectorAll(".st-item").forEach((b) => b.classList.toggle("on", has(b.dataset.id)));
     if (!busy) go.textContent = n > 1 ? `Show these ${n} in my room` : "Show it in my room";
-    go.disabled = busy || !n || !state.room;
+    go.disabled = busy || !n || !state.room || notRoom();
     $("[data-st-left]").textContent = state.left == null ? "" : `${state.left} preview${state.left === 1 ? "" : "s"} left today`;
   }
 
   async function preview() {
     if (busy || !state.items.length || !state.room) return;
+    if (notRoom()) return warnNotRoom();
     busy = true; clearBanner();
     const items = [...state.items];
     const go = $("[data-st-render]"); go.disabled = true; go.textContent = "Making your preview…"; go.classList.add("is-loading");
@@ -552,6 +559,7 @@
   // ---------- 3. let CHEE pick a set for a budget ----------
   async function planRoom(budget, wishes) {
     if (busy || !state.room) return;
+    if (notRoom()) return warnNotRoom();
     if (!(budget >= 10 && budget <= 10000)) return banner("warn", "Enter a budget between $10 and $10,000.");
     busy = true; clearBanner();
     const box = $("[data-st-plan-result]"), btn = $("[data-st-plan] button");

@@ -31,6 +31,9 @@ ROOM_FORM = {
     "input_schema": {
         "type": "object",
         "properties": {
+            "is_room": {"type": "boolean", "description": "true if the photo shows a room or living space where home products "
+                        "could go (any room, hallway, balcony, patio); false for anything else, e.g. a person, a pet, food, "
+                        "a screenshot, a document or a street"},
             "room_type": {"type": "string", "description": "e.g. kitchen, living room, bedroom, home office"},
             "style": {"type": "string", "description": "the decor style in 1-4 words, e.g. 'warm Scandinavian'"},
             "colours": {"type": "array", "maxItems": 5, "description": "the main colours, most visible first",
@@ -41,7 +44,7 @@ ROOM_FORM = {
                            "description": "places where a new item could go, e.g. 'the empty counter left of the sink'"},
             "summary": {"type": "string", "description": "one friendly sentence about the room"},
         },
-        "required": ["room_type", "style", "colours", "free_spots", "summary"],
+        "required": ["is_room", "room_type", "style", "colours", "free_spots", "summary"],
     },
 }
 
@@ -129,9 +132,9 @@ def describe_room(jpeg_bytes):
         model=MODEL, max_tokens=600, tools=[ROOM_FORM], tool_choice={"type": "tool", "name": "describe_room"},
         messages=[{"role": "user", "content": [_photo_block(jpeg_bytes), {"type": "text", "text":
                    "Describe this room for a home store assistant. If it isn't a photo of a room, "
-                   "set room_type to 'not a room' and explain in the summary."}]}])
+                   "set is_room to false and room_type to 'not a room', and explain in the summary."}]}])
     form = next(b.input for b in response.content if b.type == "tool_use")
-    return {"room_type": form.get("room_type", ""), "style": form.get("style", ""),
+    return {"is_room": form.get("is_room") is not False, "room_type": form.get("room_type", ""), "style": form.get("style", ""),
             "colours": form.get("colours", [])[:5], "free_spots": form.get("free_spots", [])[:4],
             "summary": form.get("summary", "")}
 

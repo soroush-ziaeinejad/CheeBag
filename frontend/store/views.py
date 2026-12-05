@@ -1,6 +1,7 @@
 import json
 import urllib.error
 import urllib.request
+from itertools import zip_longest
 
 from django.conf import settings
 from django.core.cache import cache
@@ -22,16 +23,22 @@ SORT_OPTIONS = [
     ("price_high", "Price: high to low", "-price"),
 ]
 ORDER_STATUSES = ["pending", "processing", "shipped", "delivered", "cancelled"]
-PICK_TABS = [("for_you", "For You"), ("best_sellers", "Best Sellers"), ("top_rated", "Top Rated"), ("under_25", "Under $25")]
+# "For Your Room": the furniture and decor Room studio works with, two of each, taken in turns so every kind shows
+ROOM_CATEGORIES = ["Sofas & Couches", "Coffee & Side Tables", "Area Rugs", "Wall Art", "Lamps"]
+PICK_TABS = [("room", "For Your Room"), ("for_you", "For You"), ("best_sellers", "Best Sellers"), ("top_rated", "Top Rated"), ("under_25", "Under $25")]
 
 
 def home(request):
     customer = current_customer(request)
-    tab = request.GET.get("tab", "for_you")
+    tab = request.GET.get("tab", "room")
     products = Product.objects.filter(active=True)
     best_sellers = products.annotate(sold=Sum("orderitem__quantity")).order_by(F("sold").desc(nulls_last=True), "id")
 
-    if tab == "top_rated":
+    if tab == "room":
+        per_category = [list(products.filter(category=c).order_by(F("rating_count").desc(nulls_last=True), "id")[:2])
+                        for c in ROOM_CATEGORIES]
+        picks = [p for row in zip_longest(*per_category) for p in row if p]
+    elif tab == "top_rated":
         picks = products.filter(rating_count__gte=1000).order_by("-rating", "-rating_count")
     elif tab == "under_25":
         picks = products.filter(price__lt=25).order_by("-rating_count")
@@ -42,7 +49,7 @@ def home(request):
                  .exclude(pk__in=bought.values("product_id")))
     else:
         picks = best_sellers
-    picks = list(picks[:12]) or list(best_sellers[:12])
+    picks = list(picks[:10]) or list(best_sellers[:10])   # two full rows of five
 
     # one tile per category, pictured by its most-reviewed product, biggest categories first
     tiles, counts = {}, dict(products.values_list("category").annotate(n=Count("id")))
