@@ -43,7 +43,8 @@ main h1:not(.visually-hidden) { display:inline-block; padding-bottom:10px; backg
 .demo-banner { font-size:13.5px; padding:9px 16px; }   /* bigger portfolio line */
 .demo-banner { position:sticky; top:0; z-index:30; }   /* stays at the top while scrolling, under the CHEE panel */
 .demo-banner a { text-decoration:underline; text-underline-offset:2px; }
-@media (max-width: 1080px) { .demo-banner .long { display:none; } .demo-banner .short { display:inline; } }   /* short line before the long one wraps */
+.demo-banner { container-type:inline-size; }   /* the line switches by its own width, so it also works next to the open CHEE panel */
+@container (max-width: 1060px) { .demo-banner .long { display:none; } .demo-banner .short { display:inline; } }   /* short line before the long one wraps */
 header { background:rgba(15,20,18,.86); backdrop-filter:blur(8px); border-bottom:1px dashed var(--line-2); }
 .brand, .brand span { color:#fff; }
 .brand .brand-bag { color:var(--saffron); }

@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="420" viewBox="0 0 1280 420" role="img" aria-label="CheeBag: Your home, in the bag. Meet CHEE, an AI shopping assistant." xmlns:c2pa="http://c2pa.org/manifest">
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    .chalk { fill:none; stroke-linecap:round; stroke-linejoin:round; }
+    .draw { stroke-dasharray:1; stroke-dashoffset:1; animation:draw 1.1s ease-out forwards; }
+    .pop  { opacity:0; animation:pop .6s ease-out forwards; }
+    .float { animation:float 4.5s ease-in-out 2.4s infinite; }
+    .twinkle { transform-box:fill-box; transform-origin:center; animation:twinkle 2.6s ease-in-out 3s infinite; }
+    @keyframes draw { to { stroke-dashoffset:0; } }
+    @keyframes pop { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:none; } }
+    @keyframes float { 0%, 100% { transform:translateY(0); } 50% { transform:translateY(-6px); } }
+    @keyframes twinkle { 0%, 100% { transform:scale(1); opacity:1; } 50% { transform:scale(.6); opacity:.5; } }
+    @media (prefers-reduced-motion: reduce) { .draw, .pop, .float, .twinkle { animation:none; opacity:1; stroke-dashoffset:0; } }
+  </style>
+  <defs>
+    <radialGradient id="glowMint" cx="0.08" cy="0" r="0.75"><stop offset="0" stop-color="#7fd3c9" stop-opacity=".16"/><stop offset="1" stop-color="#7fd3c9" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glowSaffron" cx="0.82" cy="0.45" r="0.5"><stop offset="0" stop-color="#f3c35b" stop-opacity=".12"/><stop offset="1" stop-color="#f3c35b" stop-opacity="0"/></radialGradient>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="4"/>
+      <feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .05 0"/>
+    </filter>
+    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+      <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="1" seed="2" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/>
+    </filter>
+    <clipPath id="board"><rect width="1280" height="420" rx="26"/></clipPath>
+  </defs>
+
+  <!-- the board -->
+  <g clip-path="url(#board)">
+    <rect width="1280" height="420" fill="#141a18"/>
+    <rect width="1280" height="420" fill="url(#glowMint)"/>
+    <rect width="1280" height="420" fill="url(#glowSaffron)"/>
+    <rect width="1280" height="420" filter="url(#grain)"/>
+    <!-- old chalk smudges -->
+    <path d="M760 360 C820 340 900 372 980 352" class="chalk" stroke="#eef0ea" stroke-width="14" opacity=".025"/>
+  </g>
+  <rect x="14" y="14" width="1252" height="392" rx="18" fill="none" stroke="#eef0ea" stroke-opacity=".14" stroke-dasharray="3 7"/>
+
+  <!-- brand -->
+  <g class="pop" style="animation-delay:.05s">
+    <g transform="translate(66 44) scale(.46)" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M33 66 V34 L60 13 L87 34 V66 Z" fill="#FFF4E0" stroke="#0f1412" stroke-width="3.5"/>
+      <path d="M28 37 L60 10 L92 37" fill="none" stroke="#eef0ea" stroke-width="7"/>
+      <g transform="rotate(-10 60 14)"><path d="M42 17 C38 5 80 3 82 14 C83 22 49 25 42 17 Z" fill="#f3c35b" stroke="#0f1412" stroke-width="3"/>
+      <path d="M62 6 l1.5-5" stroke="#eef0ea" stroke-width="3.5"/></g>
+      <circle cx="49" cy="41" r="8.5" fill="#fff" stroke="#0f1412" stroke-width="3"/>
+      <circle cx="71" cy="41" r="8.5" fill="#fff" stroke="#0f1412" stroke-width="3"/>
+      <path d="M57.5 40 q2.5-3 5 0" fill="none" stroke="#0f1412" stroke-width="2.6"/>
+      <circle cx="50" cy="42" r="2.8" fill="#0f1412"/><circle cx="70" cy="42" r="2.8" fill="#0f1412"/>
+      <ellipse cx="41" cy="54" rx="4" ry="2.5" fill="#E58A86" opacity=".8"/><ellipse cx="79" cy="54" rx="4" ry="2.5" fill="#E58A86" opacity=".8"/>
+      <path d="M53 53 q7 6 14 0" fill="none" stroke="#0f1412" stroke-width="3"/>
+      <path d="M19 62 H101 L95.5 109 Q94.5 117 86.5 117 H33.5 Q25.5 117 24.5 109 Z" fill="#b8404f"/>
+      <rect x="16" y="57" width="88" height="11" rx="5.5" fill="#9E2B3A"/>
+      <rect x="30" y="52" width="13" height="12" rx="6" fill="#FFF4E0" stroke="#0f1412" stroke-width="3"/>
+      <rect x="77" y="52" width="13" height="12" rx="6" fill="#FFF4E0" stroke="#0f1412" stroke-width="3"/>
+      <circle cx="60" cy="92" r="9" fill="none" stroke="#f3c35b" stroke-width="3.5"/>
+      <path d="M56 92 l3 3 5-6" fill="none" stroke="#f3c35b" stroke-width="3"/>
+    </g>
+    <text x="128" y="80" font-size="34" font-weight="750" letter-spacing="-1" fill="#eef0ea">chee<tspan font-style="italic" fill="#f3c35b">bag</tspan></text>
+    <text x="130" y="100" font-size="12" letter-spacing="1.2" fill="#97a39b">just ask</text>
+  </g>
+
+  <!-- headline -->
+  <g class="pop" style="animation-delay:.25s">
+    <text x="70" y="190" font-size="62" font-weight="800" letter-spacing="-2" fill="#eef0ea">Your home, <tspan font-style="italic" fill="#f3c35b">in the bag.</tspan></text>
+  </g>
+  <path d="M408 210 C478 201 556 212 628 205 S690 203 710 207" pathLength="1" class="chalk draw" stroke="#f3c35b" stroke-width="4" opacity=".9" filter="url(#rough)" style="animation-delay:.8s"/>
+
+  <g class="pop" style="animation-delay:.55s" font-size="20" fill="#cdd5cd">
+    <text x="72" y="254">Meet <tspan font-weight="750" fill="#eef0ea">CHEE</tspan>, an AI shopping assistant. Describe what you</text>
+    <text x="72" y="283">need in your own words, track or cancel an order, or</text>
+    <text x="72" y="312">furnish a room photo. Nothing changes until <tspan font-weight="750" fill="#7fd3c9">you click</tspan>.</text>
+  </g>
+
+  <!-- chips: chalk pills -->
+  <g font-size="14" font-weight="650" fill="#eef0ea">
+    <g class="pop" style="animation-delay:.9s">
+      <rect x="72" y="342" width="160" height="34" rx="17" fill="rgba(127,211,201,.1)" stroke="#7fd3c9" stroke-opacity=".6"/><text x="152" y="364" text-anchor="middle">Claude tool calling</text></g>
+    <g class="pop" style="animation-delay:1.05s">
+      <rect x="242" y="342" width="200" height="34" rx="17" fill="rgba(127,211,201,.1)" stroke="#7fd3c9" stroke-opacity=".6"/><text x="342" y="364" text-anchor="middle">RAG over seller policies</text></g>
+    <g class="pop" style="animation-delay:1.2s">
+      <rect x="452" y="342" width="120" height="34" rx="17" fill="rgba(243,195,91,.12)" stroke="#f3c35b" stroke-opacity=".6"/><text x="512" y="364" text-anchor="middle">Room Studio</text></g>
+    <g class="pop" style="animation-delay:1.35s">
+      <rect x="582" y="342" width="230" height="34" rx="17" fill="none" stroke="#eef0ea" stroke-opacity=".3"/><text x="697" y="364" text-anchor="middle" fill="#cdd5cd">Django · FastAPI · PostgreSQL</text></g>
+  </g>
+
+  <!-- right side: CHEE on the board, with chalk sketches around her -->
+  <ellipse cx="1060" cy="372" rx="92" ry="11" fill="#000" opacity=".28"/>
+  <g class="pop" style="animation-delay:.4s"><g class="float">
+    <svg x="925" y="110" width="270" height="270" viewBox="0 0 160 160">
+      <path d="M48 120q32-19 64 0l6 24H42z" fill="#2b1d2a"/>
+      <path d="m69 116 11 15 11-15" fill="#f9e4b7"/>
+      <path d="M29 71 80 29l51 42v43q0 19-19 19H48q-19 0-19-19z" fill="#ffefd5" stroke="#0f1412" stroke-width="3"/>
+      <path d="m21 72 59-49 59 49" fill="none" stroke="#eef0ea" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M48 36c-6-20 56-30 67-10 7 12-47 23-67 10" fill="#f3c35b" stroke="#0f1412" stroke-width="2.5"/>
+      <path d="m81 17 4-8" stroke="#eef0ea" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="57" cy="85" r="18" fill="#fff9ec" stroke="#0f1412" stroke-width="3"/>
+      <circle cx="103" cy="85" r="18" fill="#fff9ec" stroke="#0f1412" stroke-width="3"/>
+      <path d="M75 83q5-5 10 0M29 79l10 3m82 0 10-3" fill="none" stroke="#0f1412" stroke-width="3"/>
+      <ellipse fill="#0f1412" cx="59" cy="86" rx="4.5" ry="6.5"/>
+      <ellipse fill="#0f1412" cx="101" cy="86" rx="4.5" ry="6.5"/>
+      <path d="m46 61 16-3m33-1 15 5" fill="none" stroke="#0f1412" stroke-width="3" stroke-linecap="round"/>
+      <ellipse fill="#e58a86" opacity="0.65" cx="43" cy="108" rx="9" ry="5"/>
+      <ellipse fill="#e58a86" opacity="0.65" cx="117" cy="108" rx="9" ry="5"/>
+      <path fill="none" stroke="#0f1412" stroke-width="3" stroke-linecap="round" d="M68 108q12 13 24-1"/>
+      <path d="m121 111 12-30 5 2-12 30" fill="#f3c35b" stroke="#0f1412" stroke-width="2"/>
+      <path d="m133 81 5 2-1-8z" fill="#0f1412"/>
+      <g transform="rotate(-12 31 126)" stroke="#0f1412" stroke-width="2">
+        <rect x="17" y="112" width="24" height="29" rx="3" fill="#f3c35b"/>
+        <rect x="23" y="112" width="24" height="29" rx="3" fill="#b8404f"/>
+        <rect x="30" y="112" width="24" height="29" rx="3" fill="#7fd3c9"/>
+        <circle cx="42" cy="134" r="2" fill="#ffefd5"/>
+      </g>
+    </svg>
+  </g></g>
+
+  <!-- chalk speech bubble -->
+  <g filter="url(#rough)">
+    <path d="M846 58 H1062 Q1078 58 1078 74 V118 Q1078 134 1062 134 H1008 L992 156 L986 134 H846 Q830 134 830 118 V74 Q830 58 846 58 Z"
+          pathLength="1" class="chalk draw" stroke="#eef0ea" stroke-width="2.6" opacity=".85" style="animation-delay:1.3s"/>
+  </g>
+  <g class="pop" style="animation-delay:1.9s">
+    <text x="852" y="91" font-size="16" fill="#cdd5cd">"a cosy reading chair</text>
+    <text x="852" y="115" font-size="16" fill="#cdd5cd">under $200?"  <tspan font-weight="750" fill="#f3c35b">On it.</tspan></text>
+  </g>
+
+  <!-- a small confirmation card pinned to the board -->
+  <g class="pop" style="animation-delay:2.3s">
+    <g transform="rotate(-3 868 286)">
+      <rect x="770" y="236" width="196" height="100" rx="12" fill="#1b2320" stroke="#eef0ea" stroke-opacity=".25"/>
+      <text x="786" y="262" font-size="14" font-weight="750" fill="#eef0ea">Cancel order #1681?</text>
+      <text x="786" y="282" font-size="11.5" fill="#97a39b">Free · not charged yet</text>
+      <rect x="786" y="294" width="84" height="28" rx="8" fill="#c94a3e"/><text x="828" y="312" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">Confirm</text>
+      <rect x="878" y="294" width="74" height="28" rx="8" fill="none" stroke="#eef0ea" stroke-opacity=".35"/><text x="915" y="312" font-size="12" font-weight="600" fill="#eef0ea" text-anchor="middle">Keep</text>
+      <circle cx="868" cy="238" r="5" fill="#f3c35b" stroke="#0f1412" stroke-width="1.5"/>
+    </g>
+  </g>
+  <!-- chalk arrow from the card's Confirm to a hand-drawn tick -->
+  <g filter="url(#rough)">
+    <path d="M832 344 C834 368 852 382 884 384" pathLength="1" class="chalk draw" stroke="#7fd3c9" stroke-width="2.4" style="animation-delay:2.8s"/>
+    <path d="M876 377 L886 384 L876 391" pathLength="1" class="chalk draw" stroke="#7fd3c9" stroke-width="2.4" style="animation-delay:3.3s"/>
+  </g>
+  <text x="894" y="389" font-size="13.5" fill="#7fd3c9" class="pop" style="animation-delay:3.4s">only you can click it</text>
+
+  <!-- Room Studio sketch: a chalk sofa with a sparkle -->
+  <g filter="url(#rough)" stroke="#f3c35b" stroke-width="2.6">
+    <path d="M1150 96 v-14 q0-8 8-8 h48 q8 0 8 8 v14" pathLength="1" class="chalk draw" style="animation-delay:1.6s"/>
+    <path d="M1140 112 q0-10 10-10 q8 0 8 10 v4 h48 v-4 q0-10 8-10 q10 0 10 10 v14 q0 6 -6 6 h-72 q-6 0 -6-6 z" pathLength="1" class="chalk draw" style="animation-delay:1.9s"/>
+    <path d="M1150 132 v8 M1214 132 v8" pathLength="1" class="chalk draw" style="animation-delay:2.4s"/>
+  </g>
+  <path class="twinkle pop" style="animation-delay:2.6s" d="M1232 58 l3 8 8 3 -8 3 -3 8 -3-8 -8-3 8-3z" fill="#f3c35b"/>
+  <text x="1182" y="164" font-size="13" fill="#f3c35b" text-anchor="middle" class="pop" style="animation-delay:2.7s">snap your room</text>
+<metadata><c2pa:manifest>AAAWgmp1bWIAAAAeanVtZGMycGEAEQAQgAAAqgA4m3EDYzJwYQAAABZcanVtYgAAAEdqdW1kYzJtYQARABCAAACqADibcQN1cm46YzJwYTo5MzFjZTFkNS1mMDNiLTRhMDgtYmVkYS0wMjZhM2VjYmY5OWUAAAADl2p1bWIAAAApanVtZGMyYXMAEQAQgAAAqgA4m3EDYzJwYS5hc3NlcnRpb25zAAAAALxqdW1iAAAARGp1bWRjYm9yABEAEIAAAKoAOJtxE2MycGEuaW5ncmVkaWVudC52MwAAAAAYYzJzaGf766BYIls1ujN+ZiT931wAAABwY2JvcqNpZGM6Zm9ybWF0bWltYWdlL3N2Zyt4bWxqaW5zdGFuY2VJRHgseG1wOmlpZDphYzAzMDEzZS0xZTBlLTQ1MTMtOTYwZS05YzQyOTc3YTQ1MWJscmVsYXRpb25zaGlwaHBhcmVudE9mAAAB4mp1bWIAAABBanVtZGNib3IAEQAQgAAAqgA4m3ETYzJwYS5hY3Rpb25zLnYyAAAAABhjMnNoONgD4JOGDou68lRfkTNb5AAAAZljYm9yomdhY3Rpb25zgqJmYWN0aW9ua2MycGEub3BlbmVkanBhcmFtZXRlcnOha2luZ3JlZGllbnRzgaJjdXJseC1zZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmluZ3JlZGllbnQudjNkaGFzaFgg2YA9SHbumK1SU4KfR3rMuanv0mq8CWD+HEBW+urz1LKkZmFjdGlvbngdY29tLmFudGhyb3BpYy5jbGF1ZGUucHJvdmlkZWRqcGFyYW1ldGVyc6F4H2NvbS5hbnRocm9waWMub3JpZ2luLWNvbmZpZGVuY2VndW5rbm93bmtkZXNjcmlwdGlvbnhmQ2xhdWRlIHByb3ZpZGVkIHRoaXMgZmlsZSBhdCB0aGUgcmVxdWVzdCBvZiBhIHVzZXIgYW5kIG1heSBoYXZlIGNyZWF0ZWQgb3IgbW9kaWZpZWQgdGhlIGZpbGUgY29udGVudHMubXNvZnR3YXJlQWdlbnShZG5hbWVmQ2xhdWRlcmFsbEFjdGlvbnNJbmNsdWRlZPUAAADIanVtYgAAAEBqdW1kY2JvcgARABCAAACqADibcRNjMnBhLmhhc2guZGF0YQAAAAAYYzJzaHJOWDHaDXhItkvzh57qWJwAAACAY2JvcqVjYWxnZnNoYTI1NmNwYWRMAAAAAAAAAAAAAAAAZGhhc2hYIPxtYSzpx99EkSojBStDjwduRMc7ZxoP20SKQtMeTb6kZG5hbWVuanVtYmYgbWFuaWZlc3RqZXhjbHVzaW9uc4GiZXN0YXJ0GS4JZmxlbmd0aBkeBAAAAj5qdW1iAAAAJ2p1bWRjMmNsABEAEIAAAKoAOJtxA2MycGEuY2xhaW0udjIAAAACD2Nib3KlY2FsZ2ZzaGEyNTZpc2lnbmF0dXJleE1zZWxmI2p1bWJmPS9jMnBhL3VybjpjMnBhOjkzMWNlMWQ1LWYwM2ItNGEwOC1iZWRhLTAyNmEzZWNiZjk5ZS9jMnBhLnNpZ25hdHVyZWppbnN0YW5jZUlEeCx4bXA6aWlkOjdmM2Q5Y2RkLTJlMGMtNGI1Mi1iYzc4LWYwN2U4ZGZkYWU0NXJjcmVhdGVkX2Fzc2VydGlvbnODomN1cmx4LXNlbGYjanVtYmY9YzJwYS5hc3NlcnRpb25zL2MycGEuaW5ncmVkaWVudC52M2RoYXNoWCDZgD1Idu6YrVJTgp9Hesy5qe/SarwJYP4cQFb66vPUsqJjdXJseCpzZWxmI2p1bWJmPWMycGEuYXNzZXJ0aW9ucy9jMnBhLmFjdGlvbnMudjJkaGFzaFggFuQV8w62PspzYm7baUEwo54SUI5brnKg5zu7icLZFTCiY3VybHgpc2VsZiNqdW1iZj1jMnBhLmFzc2VydGlvbnMvYzJwYS5oYXNoLmRhdGFkaGFzaFgg5rw9/4iDcdSCQMmcaCE88GqubXk3QKtB2aevh/auQEl0Y2xhaW1fZ2VuZXJhdG9yX2luZm+jZG5hbWVvQW50aHJvcGljIEZpbGVzZ3ZlcnNpb25lMS4wLjBrc3BlY1ZlcnNpb25lMi40LjAAABA4anVtYgAAAChqdW1kYzJjcwARABCAAACqADibcQNjMnBhLnNpZ25hdHVyZQAAABAIY2JvctKEWQISogEmGCFZAgowggIGMIIBjaADAgECAhRA5aAK7sI50L64g/oGQgU9Z1UTADAKBggqhkjOPQQDAzBJMRcwFQYDVQQKEw5BbnRocm9waWMsIFBCQzEuMCwGA1UEAxMlQW50aHJvcGljIENvbnRlbnQgQ3JlZGVudGlhbHMgUm9vdCBDQTAeFw0yNjA4MDcxODQzNTZaFw0yODA4MDYxOTQzNTZaMEQxFzAVBgNVBAoTDkFudGhyb3BpYywgUEJDMSkwJwYDVQQDEyBBbnRocm9waWMgQ2xhdWRlIENvbnRlbnQgU2lnbmluZzBZMBMGByqGSM49AgEGCCqGSM49AwEHA0IABJh6CmvLUBgFFNU0vUKlOVtE6djd17L5SuwX0LemFisBM3dkd/3cyjxFA3Qo5S46fX0/ihY0VZ7mfb9KF703t5OjWDBWMA4GA1UdDwEB/wQEAwIHgDAVBgNVHSUEDjAMBgorBgEEAYPoXgIBMAwGA1UdEwEB/wQCMAAwHwYDVR0jBBgwFoAUzlHiBIFOZFsj+OPEz5o+nMHXXMIwCgYIKoZIzj0EAwMDZwAwZAIwMXMdFJ4BetLLVY7ORuE9noqbbAZOZn/aArXyTwFAZfKrPzxF2vPoJNf1+UCdg1XGAjBwX1zd9WGqYkqmL5SFqw1QySjr1zJfpJM9+1rdDwSPLMOPOjKuiXjoU/pUUeG9RwmhY3BhZFkNngAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAPZYQHBrRTMzA5atwUDQCQNfRcF4kEtsBEYZ60040L5J3InORUwDp+oUQ1BGhYu6ohbSPV5Kr6H25jkfMM3a2cue9v4=</c2pa:manifest></metadata></svg>
