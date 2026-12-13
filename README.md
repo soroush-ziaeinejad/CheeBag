@@ -34,8 +34,8 @@
 | ✅ **Find products** | Searches the catalogue by need, budget, category and stock, and only mentions products the store really has. |
 | ✅ **Track orders** | Status, carrier, tracking number and delivery dates, for the signed-in customer's orders only. |
 | ✅ **Cancel, safely** | Checks every seller's cancellation rules, shows a confirmation card with the refund and any fee, and changes nothing until the customer clicks **Confirm**. |
-| ✅ **Room studio** | Upload a photo of your room: CHEE describes its style and colours, shows products in it (an AI preview made with Google's Gemini image model) that you can move and recolour, picks a set for your budget, and suggests what else would suit it, from CheeBag's catalogue or from 14 Canadian online shops (via Google Shopping). |
-| 🔜 **Policy answers with sources** | Returns, shipping and warranty questions answered from each seller's policy PDF, citing the section and page (RAG). |
+| ✅ **Room Studio** | Upload a photo of your room in its own tab: CHEE describes its style and colours, lists the furniture already there, suggests what's missing and why, picks a set close to your budget, and shows products in your room (an AI preview made with Google's Gemini image model) that you can move and recolour. Products come from CheeBag's catalogue or from 14 Canadian online shops (via Google Shopping). |
+| ✅ **Policy answers with sources** | Returns, shipping, warranty and cancellation questions answered from each seller's policy PDF, naming the seller and section (RAG with Chroma). |
 | ✅ **Order from the chat** | Ask CHEE for products and she shows a confirmation card with the items, total and your saved address (which you can change). Nothing is ordered until you click **Place order**. You can also use the shopping cart. Demo only: no real money is charged. |
 
 <p align="center">
@@ -52,12 +52,12 @@ flowchart LR
     W -- "Confirm / Keep order click" --> S
     S --> DB[(PostgreSQL)]
     S -. "seller cancellation rules" .-> J[["policy_facts.json"]]
-    A -. "coming soon" .-> V[("Chroma<br/>seller-policy sections")]
-    W -- "room photo, product" --> R["Room studio · FastAPI<br/>Claude vision + Gemini image model"]
+    A -- "search_policies" --> V[("Chroma<br/>seller-policy sections")]
+    W -- "room photo, product" --> R["Room Studio · FastAPI<br/>Claude vision + Gemini image model"]
     R -- "products" --> S
 ```
 
-- **Five small services in Docker Compose**: the Django storefront, the AI service, Room studio, the Store API and PostgreSQL, with Caddy in front in production.
+- **Five small services in Docker Compose**: the Django storefront, the AI service, Room Studio, the Store API and PostgreSQL, with Caddy in front in production.
 - **The agent loop is written by hand** on the Anthropic Messages API (no LangChain), so every tool call, error and token count is visible. Each answer shows which tools CHEE used.
 - **The model never decides who you are.** The customer id comes from the server-side session and is added to every tool call by the backend. Tool arguments are validated again in code, because model output is untrusted.
 - **The Store API owns every business rule.** Ownership is part of each query, so another customer's order is simply "not found".
@@ -101,7 +101,7 @@ sequenceDiagram
 
 ## The data
 
-- **218 products and 15,631 reviews**, a home and kitchen subset of [Amazon Reviews 2023](https://amazon-reviews-2023.github.io/) (McAuley Lab, UC San Diego): 136 kitchen and home products, plus 82 pieces of furniture, decor, lamps and TVs for Room studio (`data/src/add_furniture.py`).
+- **218 products and 15,631 reviews**, a home and kitchen subset of [Amazon Reviews 2023](https://amazon-reviews-2023.github.io/) (McAuley Lab, UC San Diego): 136 kitchen and home products, plus 82 pieces of furniture, decor, lamps and TVs for Room Studio (`data/src/add_furniture.py`).
 - **6 fictional sellers**, four in Canada and two in the US, each with its own 11–13 page policy handbook (PDF) for returns, shipping, warranty and cancellation.
 - **100 customers and 800 orders**, generated with Faker. 60% have Canadian addresses, and the orders include payments, shipments and late deliveries.
 - **Prices in Canadian dollars**, with shipping across Canada and the USA.
@@ -124,7 +124,7 @@ docker compose up -d --build
 | http://localhost:8000 | The store. Pick a demo customer in the header, then ask CHEE. |
 | http://localhost:8001/docs | Store API (interactive docs) |
 | http://localhost:8002/docs | AI service (interactive docs) |
-| http://localhost:8003/docs | Room studio (interactive docs) |
+| http://localhost:8003/docs | Room Studio (interactive docs) |
 
 The database builds itself from the CSVs on first start. To reset the demo data: `docker compose down -v && docker compose up -d`.
 
@@ -133,7 +133,7 @@ The database builds itself from the CSVs on first start. To reset the demo data:
 ```
 ├── frontend/        Django storefront: pages, demo login, chat drawer, confirmation cards
 ├── agent/           AI service: Claude tool loop, tool definitions, typed UI payloads
-├── room_studio/     Room studio: room photos, Claude's room analysis and suggestions, product previews
+├── room_studio/     Room Studio: room photos, Claude's room analysis and suggestions, product previews
 ├── store_api/       Store API: products, orders, cancel proposals and confirmations
 ├── data/
 │   ├── src/         data pipeline: products, sellers, customers and orders, policy PDFs
@@ -150,7 +150,7 @@ The database builds itself from the CSVs on first start. To reset the demo data:
 - [x] Tool-calling assistant for products and orders
 - [x] Cancel with a confirmation card, server-side checks and per-seller rules
 - [x] HTTPS deployment on AWS ([chidemanai.com](https://chidemanai.com))
-- [ ] Seller-policy RAG with citations (Chroma, all-MiniLM-L6-v2, seller filtering before search)
+- [x] Seller-policy RAG with citations (Chroma, all-MiniLM-L6-v2, seller filtering before search)
 - [ ] RAG evaluation: section recall@k, wrong-seller rate, groundedness, tokens and latency
 - [x] Order from the chat with the same confirmation flow, plus a shopping cart
 - [ ] Automated test suite
@@ -159,6 +159,6 @@ The database builds itself from the CSVs on first start. To reset the demo data:
 
 Built by [Soroush Ziaeinejad](https://github.com/soroush-ziaeinejad), PhD in Computer Science.
 
-Room studio's sample room photo is by [Salvo Media](https://unsplash.com/photos/empty-room-with-white-walls-hardwood-floor-and-high-windows-bG8rvtDeExE) on Unsplash.
+Room Studio's sample room photo is by [Salvo Media](https://unsplash.com/photos/empty-room-with-white-walls-hardwood-floor-and-high-windows-bG8rvtDeExE) on Unsplash.
 
 This is a portfolio demo. Customers, orders, payments and sellers are fictional, and the seller policies are demonstration documents, not legal terms.
