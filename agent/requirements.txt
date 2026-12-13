@@ -2,3 +2,5 @@ fastapi==0.160.0
 uvicorn==0.52.4
 anthropic==2.4.0
 httpx==0.28.1
+chromadb==1.5.9
+pypdf==6.17.0

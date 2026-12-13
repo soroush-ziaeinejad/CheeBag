@@ -2,64 +2,6 @@
 {% load humanize static %}
 {% block title %}Home{% endblock %}
 {% block style %}
-/* hero: the whole project in the first view. Left: what it is and the two things to try. Right: Room studio at work. */
-.hero { position:relative; display:grid; grid-template-columns:minmax(0, 1.05fr) minmax(0, 1fr); gap:28px; align-items:start;
-        background:var(--card); border:1px solid var(--line); border-radius:28px; padding:26px; overflow:hidden; }
-.hero::before { content:""; position:absolute; width:420px; height:420px; left:-160px; top:-200px; border-radius:50%;
-                background:radial-gradient(circle, var(--saffron-soft), transparent 70%); opacity:.7; pointer-events:none; }
-.hero-copy { position:relative; display:flex; flex-direction:column; gap:12px; min-width:0; padding:6px 0 0 6px; }
-.eyebrow { font-size:11px; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
-.hero h1 { font-size:clamp(34px, 3.4vw, 50px); line-height:1.02; letter-spacing:-1.4px; margin:0; color:var(--ink); }
-.hero h1 em { font-style:italic; font-weight:400; color:var(--accent); }
-.lead { color:var(--ink-2); font-size:14.5px; line-height:1.6; margin:0; max-width:560px; }
-.lead .fa { font-family:"Geeza Pro", "Noto Naskh Arabic", "Segoe UI", Tahoma, sans-serif; color:var(--accent); font-weight:700; }
-
-/* the two things to try */
-.duo { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
-.try { display:flex; flex-direction:column; gap:8px; padding:16px; border-radius:18px; border:1px solid var(--line); background:var(--bg); }
-.try.studio { background:linear-gradient(160deg, #fff7ea, var(--saffron-soft)); border-color:#efd8a6; }
-.try .k { display:flex; align-items:center; gap:8px; font-weight:750; font-size:15.5px; color:var(--ink); }
-.try .k i { width:28px; height:28px; border-radius:9px; display:grid; place-items:center; font-style:normal; font-size:14px; color:#fff; background:var(--accent); }
-.try.studio .k i { background:var(--turq); }
-.try ul { list-style:none; margin:0; padding:0; display:grid; gap:4px; font-size:13px; color:var(--ink-2); line-height:1.4; }
-.try li::before { content:"✓  "; color:var(--turq-ink); font-weight:800; }
-.try p { margin:0; font-size:13px; line-height:1.5; color:var(--ink-2); }
-.try button, .try .go { margin-top:auto; align-self:flex-start; min-height:36px; padding:6px 14px; font-size:13px; }
-.try .go { font-weight:650; color:var(--accent); text-decoration:none; padding:6px 0; }
-.chips { display:flex; flex-wrap:wrap; gap:6px; }
-.chips button { min-height:30px; padding:3px 11px; border-radius:999px; background:var(--card); border:1px solid var(--line); color:var(--ink); font-size:12.5px; font-weight:500; }
-.chips button:hover { border-color:var(--accent); box-shadow:none; }
-
-.hero-foot { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; padding:0 4px; font-size:12.5px; color:var(--ink-2); }
-.stack { display:flex; flex-wrap:wrap; gap:5px; }
-.stack span { font-size:11.5px; font-weight:600; padding:3px 9px; border-radius:999px; background:var(--turq-soft); color:var(--turq-ink); }
-.gh { font-weight:650; color:var(--accent); text-decoration:none; }
-.gh:hover { text-decoration:underline; }
-.who-line { font-size:12.5px; color:var(--ink-2); }
-.who-line .personas { grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); margin-top:8px; }
-.label { display:block; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
-.dock-hint { display:none; color:var(--turq-ink); font-weight:600; }
-
-/* the picture: a room with Room studio's glowing pointers, and CHEE talking about it */
-.visual { position:relative; display:flex; flex-direction:column; gap:12px; min-width:0; }
-.scene { position:relative; aspect-ratio:4 / 3; border-radius:22px; overflow:hidden; background:#efe6d8; }
-.scene > img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
-.scene::after { content:""; position:absolute; inset:0; background:linear-gradient(180deg, transparent 60%, rgba(43,29,42,.25)); pointer-events:none; }
-.badge { position:absolute; top:14px; left:14px; z-index:2; display:flex; align-items:center; gap:6px; padding:6px 11px; border-radius:999px;
-         background:rgba(255,253,248,.92); font-size:11.5px; font-weight:700; color:var(--ink); box-shadow:0 4px 14px rgba(43,29,42,.12); }
-.badge b { width:7px; height:7px; border-radius:50%; background:var(--turq); }
-.pin { position:absolute; z-index:2; width:22px; height:22px; margin:-11px 0 0 -11px; border-radius:50%; background:#fff; color:var(--ink);
-       display:grid; place-items:center; font-size:11px; font-weight:800; box-shadow:0 0 0 3px rgba(255,255,255,.45), 0 0 16px 4px rgba(255,255,255,.85);
-       animation:pin-glow 2.4s ease-in-out infinite; }
-.pin span { position:absolute; left:28px; white-space:nowrap; padding:3px 8px; border-radius:8px; background:rgba(255,253,248,.95);
-            font-size:11px; font-weight:650; box-shadow:0 2px 8px rgba(43,29,42,.15); }
-@keyframes pin-glow { 50% { box-shadow:0 0 0 6px rgba(255,255,255,.25), 0 0 22px 8px rgba(255,255,255,.95); } }
-.say { position:relative; margin:-46px 14px 0; z-index:3; display:flex; gap:10px; align-items:flex-start; padding:12px 14px;
-       border-radius:16px; background:rgba(255,253,248,.96); box-shadow:0 10px 30px rgba(43,29,42,.22); font-size:13px; line-height:1.45; color:var(--ink-2); }
-.say .m { width:38px; height:38px; flex:none; }
-.say b { color:var(--ink); }
-@media (prefers-reduced-motion: reduce) { .pin { animation:none; } }
-
 /* sections */
 .section-head { display:flex; align-items:baseline; justify-content:space-between; gap:12px; flex-wrap:wrap; margin:38px 0 14px; }
 .section-head h2 { font-size:26px; letter-spacing:-.5px; margin:0; }
@@ -88,17 +30,7 @@
 .pick .stars { font-size:12px; color:var(--muted); }
 .pick .stars b { color:#c98a12; font-weight:400; }
 
-@media (min-width: 1180px) {
-  .dock-hint { display:inline; }
-  .narrow-only { display:none !important; }
-}
-@media (max-width: 1100px) { .duo { grid-template-columns:minmax(0, 1fr); } }
-@media (max-width: 860px) { .hero { grid-template-columns:minmax(0, 1fr); } .duo { grid-template-columns:1fr 1fr; } }
 @media (max-width: 760px) {
-  .hero { padding:16px; border-radius:22px; gap:18px; }
-  .duo { grid-template-columns:minmax(0, 1fr); }
-  .pin span { display:none; }
-  .who-line .personas { grid-template-columns:minmax(0, 1fr); }
   .section-head h2 { font-size:22px; }
   .picks { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
   .pick .row { flex-wrap:wrap; gap:4px; }
@@ -106,64 +38,71 @@
 {% endblock %}
 
 {% block content %}
-<section class="hero" aria-labelledby="hero-title">
-  <div class="hero-copy">
-    <span class="eyebrow">Portfolio project · Agentic AI shopping assistant</span>
-    <h1 id="hero-title">Your home, <em>in the bag.</em></h1>
-    <p class="lead">CheeBag is a demo home store built around <b>CHEE</b> (<bdi class="fa" lang="fa" dir="rtl">چی؟</bdi>, Persian for
-      “what?”), an AI assistant powered by Claude that works with the live store. Real products and reviews from Amazon; simulated
-      customers and orders.</p>
+<link rel="stylesheet" href="{% static 'store/features.css' %}">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <filter id="chalk-grain" x="-5%" y="-5%" width="110%" height="110%">
+    <feTurbulence type="fractalNoise" baseFrequency="1.6" numOctaves="2" seed="7" result="n"/>
+    <feDisplacementMap in="SourceGraphic" in2="n" scale="2"/></filter>
+</svg>
 
-    <div class="duo">
-      <div class="try">
-        <span class="k"><i>✦</i>Ask CHEE</span>
-        <ul>
-          <li>Find products by need and budget</li>
-          <li>Track orders and deliveries</li>
-          <li>Order or cancel, with your click</li>
-        </ul>
-        <div class="chips">
-          <button type="button" data-ask="Find me a kettle under $40">A kettle under $40</button>
-          <button type="button" data-ask="Where is my latest order?">Latest order?</button>
+<h1 class="visually-hidden">CheeBag: what CHEE, the AI shopping assistant, and Room Studio can do</h1>
+{% comment %} What CHEE and Room Studio can do: a row each, four tiles per row (a chalk sketch, three words, a real screenshot
+   from the app in static/store/img/features/). features.js draws each row once when it comes into view. {% endcomment %}
+<div class="fx">
+  <section class="fx-row" data-fx aria-labelledby="fx-chee">
+    <div class="fx-head"><h2 id="fx-chee">CHEE</h2><button class="fx-try" type="button" data-open-assistant>Try CHEE →</button></div>
+    <ul class="fx-grid">
+      <li class="fx-tile" style="--i:0">
+        <svg class="fx-icon chalk" viewBox="0 0 64 64" aria-hidden="true"><path pathLength="1" d="M10 16 C10 11 13 9 18 9 L46 9 C51 9 54 12 54 17 L54 36 C54 41 51 44 46 44 L30 44 L17 55 L20 44 L18 44 C13 44 10 41 10 36 Z"/><path pathLength="1" class="sun" style="--d:.5s" d="M22 27 L22.2 27.4 M32 27 L32.2 27.4 M42 27 L42.2 27.4"/><path pathLength="1" class="mint" style="--d:.8s" d="M57 4 L57 14 M52 9 L62 9"/></svg>
+        <h3 class="fx-words">Just describe it</h3>
+        <div class="fx-shot fill"><img src="{% static 'store/img/features/chee-describe.webp' %}" alt="Asked for “a comfy chair for a small reading corner, under $200”, CHEE suggests three velvet chairs under $200" loading="lazy"></div>
+      </li>
+      <li class="fx-tile" style="--i:1">
+        <svg class="fx-icon chalk" viewBox="0 0 64 64" aria-hidden="true"><path pathLength="1" d="M14 18 H40 V44 H14 Z"/><path pathLength="1" style="--d:0.2s" d="M40 26 H51 L59 35 V44 H40"/><circle pathLength="1" class="sun" style="--d:0.4s" cx="24" cy="47" r="5"/><circle pathLength="1" class="sun" style="--d:0.5s" cx="50" cy="47" r="5"/><path pathLength="1" class="mint" style="--d:0.6s" d="M2 24 H9 M4 31 H10 M2 38 H8"/></svg>
+        <h3 class="fx-words">Tracks every order</h3>
+        <div class="fx-shot fill"><img src="{% static 'store/img/features/chee-track.webp' %}" alt="CHEE answering “Where is my latest order?” with the order and its Shipped status" loading="lazy"></div>
+      </li>
+      <li class="fx-tile" style="--i:2">
+        <svg class="fx-icon chalk" viewBox="0 0 64 64" aria-hidden="true"><path pathLength="1" d="M32 6 L54 14 V30 C54 44 44 53 32 58 C20 53 10 44 10 30 V14 Z"/><path pathLength="1" class="sun" style="--d:0.4s" d="M22 32 L29 39 L43 24"/></svg>
+        <h3 class="fx-words">Asks before cancelling</h3>
+        <div class="fx-shot fill low"><img src="{% static 'store/img/features/chee-cancel.webp' %}" alt="CHEE's confirmation card for cancelling an order, with Confirm cancellation and Keep order buttons" loading="lazy"></div>
+      </li>
+      <li class="fx-tile" style="--i:3">
+        <svg class="fx-icon chalk" viewBox="0 0 64 64" aria-hidden="true"><path pathLength="1" d="M14 22 H50 L47 56 H17 Z"/><path pathLength="1" style="--d:0.3s" d="M24 22 C24 10 40 10 40 22"/><path pathLength="1" class="mint" style="--d:0.5s" d="M32 31 V47 M24 39 H40"/></svg>
+        <h3 class="fx-words">Orders from chat</h3>
+        <div class="fx-shot fill low"><img src="{% static 'store/img/features/chee-order.webp' %}" alt="CHEE's Place this order card, shipping to the saved address, with Place order and Not now buttons" loading="lazy"></div>
+      </li>
+    </ul>
+  </section>
+  <section class="fx-row" data-fx aria-labelledby="fx-room">
+    <div class="fx-head"><h2 id="fx-room">Room Studio</h2><button class="fx-try" type="button" data-open-studio>Try Room Studio ↗</button></div>
+    <ul class="fx-grid">
+      <li class="fx-tile" style="--i:0">
+        <svg class="fx-icon chalk" viewBox="0 0 64 64" aria-hidden="true"><path pathLength="1" d="M32 8 C16 8 8 20 8 32 C8 46 20 56 30 56 C36 56 36 50 33 46 C30 42 34 38 40 39 C50 41 56 36 56 28 C56 16 46 8 32 8 Z"/><circle pathLength="1" class="sun" style="--d:.4s" cx="22" cy="24" r="3.5"/><circle pathLength="1" class="mint" style="--d:.5s" cx="34" cy="18" r="3.5"/><circle pathLength="1" style="--d:.6s" cx="45" cy="26" r="3.5"/><circle pathLength="1" class="sun" style="--d:.7s" cx="19" cy="37" r="3.5"/></svg>
+        <h3 class="fx-words">Reads your style</h3>
+        <div class="fx-shot fill left"><img src="{% static 'store/img/features/studio-style.webp' %}" alt="Room Studio's reading of a living room: its style, colours and the furniture already in it" loading="lazy"></div>
+      </li>
+      <li class="fx-tile" style="--i:1">
+        <svg class="fx-icon chalk" viewBox="0 0 64 64" aria-hidden="true"><ellipse pathLength="1" cx="32" cy="16" rx="18" ry="6"/><path pathLength="1" style="--d:.2s" d="M14 16 V26 C14 30 22 32 32 32 C42 32 50 30 50 26 V16"/><path pathLength="1" style="--d:.35s" d="M14 26 V36 C14 40 22 42 32 42 C42 42 50 40 50 36 V26"/><path pathLength="1" class="sun" style="--d:.5s" d="M14 36 V46 C14 50 22 52 32 52 C42 52 50 50 50 46 V36"/><path pathLength="1" class="mint" style="--d:.7s" d="M55 9 L59 5 M57 15 L62 13"/></svg>
+        <h3 class="fx-words">Fits your budget</h3>
+        <div class="fx-shot fill end"><img src="{% static 'store/img/features/studio-plan.webp' %}" alt="Room Studio's set for a $600 budget: a sofa, a rug and a floor lamp, totalling $595.60" loading="lazy"></div>
+      </li>
+      {% comment %} The preview: the same room empty and furnished by Room Studio, lined up exactly; drag (or use the arrow keys) to compare. {% endcomment %}
+      <li class="fx-tile fx-wide" style="--i:2">
+        <svg class="fx-icon chalk" viewBox="0 0 64 64" aria-hidden="true"><path pathLength="1" d="M6 14 H58 V50 H6 Z"/><path pathLength="1" class="sun" style="--d:.3s" d="M32 10 V54"/><path pathLength="1" class="mint" style="--d:.5s" d="M14 42 L22 32 L28 38 M38 42 V34 C38 31 40 30 42 30 H50 C52 30 54 31 54 34 V42 M36 42 H56"/><path pathLength="1" class="sun" style="--d:.7s" d="M27 32 L24 32 M37 32 L40 32"/></svg>
+        <h3 class="fx-words">Shows a preview</h3>
+        <div class="fx-shot ba">
+          <img src="{% static 'store/img/hero_before.jpg' %}" alt="An empty attic bedroom" width="1200" height="661">
+          <div class="ba-furn"><img src="{% static 'store/img/hero_after.jpg' %}" alt="The same attic bedroom with a bed placed in it by Room Studio's AI preview" width="1200" height="661"></div>
+          <span class="ba-tag empty">Empty</span><span class="ba-tag furn">Furnished</span>
+          <div class="ba-line" aria-hidden="true"><span class="ba-knob">‹›</span></div>
+          <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Slide between the empty room and the furnished room">
         </div>
-      </div>
-      <div class="try studio">
-        <span class="k"><i>⌂</i>Room studio</span>
-        <p>Upload a photo of your room. CHEE reads its style, places CheeBag products in it as an AI preview, and lets you
-          move or recolour each one.</p>
-        <button type="button" data-open-studio>Try Room studio</button>
-      </div>
-    </div>
-
-    <div class="who-line">
-      {% if current_customer %}
-        Asking as <b>{{ current_customer.first_name }} {{ current_customer.last_name }}</b>; CHEE sees only this customer's orders.
-        <button class="link-btn" type="button" data-switch-customer>Change</button>
-      {% else %}
-        <b>No real login:</b> pick a simulated shopper. <button class="link-btn dock-hint" type="button" data-open-assistant>Pick one in CHEE →</button>
-        <div class="narrow-only">{% include "store/_personas.html" with compact=True %}</div>
-      {% endif %}
-    </div>
-  </div>
-
-  <div class="visual">
-    <div class="scene" role="img" aria-label="Room studio: CheeBag products marked with numbered pointers in a living-room photo">
-      <img src="{% static 'store/img/hero_room.jpg' %}" alt="" width="532" height="280">
-      <span class="badge"><b></b>Room studio · AI preview</span>
-      <span class="pin" style="left:59%; top:60%">1<span>Sofa</span></span>
-      <span class="pin" style="left:43%; top:76%">2<span>Coffee table</span></span>
-      <span class="pin" style="left:78%; top:17%">3<span>Wall art</span></span>
-    </div>
-    <div class="say">
-      <span class="m">{% include "store/_mascot.html" %}</span>
-      <span><b>CHEE:</b> Warm, light and minimal. A brass floor lamp would balance the sofa (1). Drag any dot to move it.</span>
-    </div>
-    <div class="hero-foot">
-      <div class="stack"><span>Claude tool use</span><span>Django</span><span>FastAPI</span><span>PostgreSQL</span><span>Docker on AWS</span></div>
-      <a class="gh" href="https://github.com/soroush-ziaeinejad/CheeBag">How it works, on GitHub →</a>
-    </div>
-  </div>
-</section>
+      </li>
+    </ul>
+  </section>
+</div>
+<script src="{% static 'store/features.js' %}" defer></script>
 
 <div class="section-head"><h2>Shop by category</h2><a href="{% url 'product_list' %}">All products →</a></div>
 <div class="cats-row">

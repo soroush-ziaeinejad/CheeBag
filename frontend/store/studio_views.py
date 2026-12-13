@@ -42,9 +42,9 @@ def call_studio(path, body=None, raw=None, timeout=90):
             return e.code, {"error": detail}
         if e.code == 422:                    # a value the service doesn't accept, e.g. a budget under $10
             return 400, {"error": detail if isinstance(detail, str) else "Please check what you entered and try again."}
-        return 502, {"error": "Room studio couldn't do that right now. Please try again."}
+        return 502, {"error": "Room Studio couldn't do that right now. Please try again."}
     except (urllib.error.URLError, TimeoutError, ValueError):
-        return 502, {"error": "Room studio is unavailable right now. Please try again."}
+        return 502, {"error": "Room Studio is unavailable right now. Please try again."}
 
 
 @require_GET
@@ -127,11 +127,14 @@ def studio_image(request, room_id):
 
 @require_GET
 def studio_products(request):
-    """Products for the picker: a name search, or the most reviewed ones."""
+    """Products for the picker: a name search, one category (for "Find one"), or the most reviewed ones."""
     products = Product.objects.filter(active=True)
     q = request.GET.get("q", "").strip()[:60]
     if q:
         products = products.filter(name__icontains=q)
+    category = request.GET.get("category", "").strip()[:60]
+    if category:
+        products = products.filter(category=category)
     products = products.order_by("-rating_count")[:12]
     return JsonResponse({"products": [{"id": str(p.pk), "name": p.name, "price": str(p.price), "image_url": p.image_url,
                                        "store": "CheeBag", "link": f"/products/{p.pk}/"} for p in products]})
@@ -155,4 +158,4 @@ def studio_shop_search(request):
         return JsonResponse({"error": detail if isinstance(detail, str) else "The shop search isn't working right now."},
                             status=e.code if e.code in (429, 502, 503) else 502)
     except (urllib.error.URLError, TimeoutError, ValueError):
-        return JsonResponse({"error": "Room studio is unavailable right now. Please try again."}, status=502)
+        return JsonResponse({"error": "Room Studio is unavailable right now. Please try again."}, status=502)

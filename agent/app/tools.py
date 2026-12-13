@@ -1,5 +1,7 @@
 import os
 import httpx
+from . import policies
+
 
 STORE_API_URL = os.environ.get("STORE_API_URL", "http://store-api:8000")
 SEARCH_LIMIT = 10
@@ -112,7 +114,27 @@ TOOLS = [
         },
         "required": ["product_ids"],
     },
-    }
+    },
+    {
+        "name": "search_policies",
+        "description": "Search the sellers' store policies: cancellation, returns, refunds, exchanges, shipping and "
+                       "delivery, warranties, damaged items, payments and privacy. Returns the most relevant passages "
+                       "with the seller, section and page. Each seller has its own rules, so when the question is about "
+                       "a specific order or product, pass order_id or product_id and the tool searches only the "
+                       "policies of whoever sells it. Without either, it searches every seller's policies. Answer only "
+                       "from the passages it returns.",
+        "input_schema": {
+            "type": "object",
+            "properties": {
+                "question": {"type": "string",
+                             "description": "The customer's question in plain words, e.g. 'How long do refunds take?'"},
+                "order_id": {"type": "integer",
+                             "description": "When the question is about one of the customer's orders"},
+                "product_id": {"type": "integer", "description": "When the question is about one product"},
+            },
+            "required": ["question"],
+        },
+    },
 ]
 
 
@@ -292,9 +314,33 @@ def show_products(customer_id, product_ids, order_id=None):
         "next_step": "The customer now sees these as clickable cards. Don't repeat every price and rating.",
         "_ui": {"type": "product_cards", "version": 1, "data": {"order": order, "products": cards}},
     }
+def search_policies(customer_id, question, order_id=None, product_id=None):
+    if not isinstance(question, str) or not question.strip():
+        raise ToolError("invalid_input", "question must be the customer's question, as text.")
+    seller_ids = [None]                                   # no order or product: search every seller's policy
+    if order_id is not None:
+        order_id = _whole_number(order_id, "order_id")
+        order = _get(f"/customers/{customer_id}/orders/{order_id}",   # also checks the order is this customer's
+                     not_found=f"No order {order_id} was found for this customer.")
+        seller_ids = sorted({i["product"]["seller_id"] for i in order["items"]})
+    elif product_id is not None:
+        product_id = _whole_number(product_id, "product_id")
+        seller_ids = [_get(f"/products/{product_id}", not_found=f"No product {product_id} was found.")["seller_id"]]
+    k = 4 if len(seller_ids) == 1 else 3                  # an order from several sellers: a few passages from each
+    passages = [{key: p[key] for key in ("seller", "section", "page", "text")}
+                for s in seller_ids for p in policies.search(question, seller_id=s, k=k)]
+    return {"passages": passages,
+            "next_step": "Answer only from these passages and name the seller and section. If they don't answer "
+                         "the question, say the policy doesn't cover it."}
 
-
-HANDLERS = {"show_products": show_products, "list_orders": list_orders, "get_order": get_order, "search_products": search_products, "get_product": get_product, "propose_cancel_order": propose_cancel_order, "propose_create_order": propose_create_order}
+HANDLERS = {"show_products": show_products,
+            "list_orders": list_orders,
+            "get_order": get_order,
+            "search_products": search_products,
+            "get_product": get_product,
+            "propose_cancel_order": propose_cancel_order,
+            "propose_create_order": propose_create_order,
+            "search_policies": search_policies}
 def _whole_number(value, name):
     # the schema asks for an integer, but the model's output is untrusted: enforce it here
     if not isinstance(value, int) or isinstance(value, bool):

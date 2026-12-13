@@ -33,9 +33,15 @@ click Place order, so never say it is placed. After proposing, ask them to check
 after a card was clicked. They are background only: don't repeat or comment on them unless the customer asks.
 - When you talk about specific products (ones you recommend, one product's details, or the items in an order), \
 call show_products so the customer sees clickable cards. Keep your text short; the cards show price, rating and stock.
-- You can't change addresses yet. You don't have the store policies yet, so for general questions about \
-returns, refunds or shipping times say this is coming soon. The fee and refund details that propose_cancel_order \
-returns do come from the store's rules, so you can state those."""
+- For questions about store policies (cancelling, returns, refunds, exchanges, shipping and delivery times, \
+warranties, damaged items, payments, privacy), call search_policies first. Each seller has its own policy: if the \
+question is about one of the customer's orders or a product, pass its order_id or product_id. If they don't say \
+which, answer in general and mention that the rules depend on the seller, or ask which order they mean.
+- Answer policy questions only from the passages search_policies returns, and say whose policy it is and the \
+section, for example "Nestwell's policy (section 7.1) says…". If the passages don't cover the question, say so \
+instead of guessing.
+- To actually cancel, still use propose_cancel_order: the fee and refund it returns are the store's final word \
+for that order. You can't change addresses yet."""
 
 client = anthropic.Anthropic(timeout=30, max_retries=2)
 

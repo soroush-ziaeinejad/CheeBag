@@ -1,12 +1,8 @@
 {% load static %}
-{# Room studio: the second tab of the CHEE panel. Behaviour in static/store/studio.js, styles in studio.css. #}
-<section class="studio" id="studio" role="tabpanel" aria-label="Room studio"
+{# Room studio, on its own page (studio_full.html). Behaviour in static/store/studio.js, styles in studio.css. #}
+<section class="studio" id="studio" aria-label="Room Studio"
          data-upload-url="{% url 'studio_upload' %}" data-products-url="{% url 'studio_products' %}"
-         data-shops-url="{% url 'studio_shops' %}" data-full-url="{% url 'studio_page' %}">
-
-  <div class="st-top">
-    <button class="link-btn" type="button" data-st-popout>Open in a bigger window <span aria-hidden="true">↗</span></button>
-  </div>
+         data-shops-url="{% url 'studio_shops' %}">
 
   <div class="st-banner" data-st-banner role="alert" hidden>
     <svg class="i st-banner-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/></svg>
@@ -15,7 +11,7 @@
   </div>
 
   <div class="st-start" data-st-start>
-    <span class="st-kicker">Room studio</span>
+    <span class="st-kicker">Room Studio</span>
     <b class="st-title">See it in your room</b>
     <p class="st-note" data-st-intro>Upload a photo of your room. CHEE looks at its style and colours, shows a product in it,
       and suggests what else would suit it.</p>

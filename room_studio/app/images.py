@@ -48,7 +48,11 @@ NEW = (
     "lived-in room (not in a row).{changes}\n"
     "Keep the room exactly as it is: the same walls, windows, floor, furniture, lighting and camera angle. "
     "Keep each product's shape and details the same as in its photo{colour_rule}, at a realistic size for the room, "
-    "with natural shadows and reflections. Do not add any other objects, people or text."
+    "with natural shadows and reflections. Every floor item stands on the floor: all its legs or its base touch "
+    "the floor with small contact shadows, and nothing floats, sinks into the floor or passes through a wall. "
+    "Match the photo's perspective and the lines of the floor and walls. Judge size from things in the photo: "
+    "a door is about 200 cm tall, a wall outlet about 30 cm above the floor. Do not add any other objects, people or text."
+
 )
 ADJUST = (
     "The first image is a preview of a customer's room that already shows some products from our store. "
@@ -66,7 +70,6 @@ LIGHT = {
 }
 LIGHT_RULE = ("\nKeep everything else exactly as it is: every object, its position, colour and size, the walls, the floor "
               "and the camera angle. Do not add any objects, people or text.")
-
 
 def where(x, y):
     across = "left" if x < 34 else "right" if x > 66 else "centre"

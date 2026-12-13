@@ -12,7 +12,7 @@
 {% if not compact %}
 <form class="persona-all" method="post" action="{% url 'switch_customer' %}">
   {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
-  <label for="persona-{{ where }}">Or pick any of the {{ demo_customers|length }} demo customers</label>
+  <label for="persona-{{ where }}">Or choose from all {{ demo_customers|length }} shoppers</label>
   <select id="persona-{{ where }}" name="customer_id" onchange="this.form.submit()">
     <option value="">Choose a customer…</option>
     {% for c in demo_customers %}

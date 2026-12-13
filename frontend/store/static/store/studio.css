@@ -1,19 +1,25 @@
-/* Room studio: the second tab of the CHEE panel (uses the colour tokens from cheebag.css) */
+/* Room studio, on its own page (uses the colour tokens from cheebag.css) */
 
-/* tabs under the CHEE header */
-.as-tabs { display:flex; gap:4px; padding:8px 12px 0; background:var(--ink); }
-.as-tabs button { flex:1; min-height:38px; justify-content:center; border-radius:10px 10px 0 0; background:transparent; color:#e6dce2; font-weight:600; font-size:13px; box-shadow:none; }
-.as-tabs button:hover { background:rgba(255,255,255,.08); box-shadow:none; }
-.as-tabs button[aria-selected="true"] { background:var(--card); color:var(--ink); }
-.as-tabs .new { font-size:9.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; background:var(--saffron); color:var(--ink); border-radius:999px; padding:1px 6px; }
+/* the card under the CHEE header that opens Room studio (the main feature) in another tab */
+.as-studio { display:flex; align-items:center; gap:12px; margin:12px 14px 2px; padding:12px 14px; border-radius:16px;
+             background:linear-gradient(135deg, var(--saffron-soft), #fff3d6); border:1px solid #efd08c; color:var(--ink);
+             text-decoration:none; box-shadow:0 4px 14px rgba(227,167,47,.25); transition:transform .15s, box-shadow .15s; }
+.as-studio:hover { transform:translateY(-1px); box-shadow:0 6px 18px rgba(227,167,47,.35); }
+.as-studio > i .rs-ico { width:24px; height:24px; }
+.as-studio > i { width:38px; height:38px; flex:none; display:grid; place-items:center; border-radius:11px; background:var(--ink); color:#fff; font-style:normal; font-size:19px; }
+.as-studio > span:not(.go) { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.as-studio b { font-size:15px; display:flex; align-items:center; gap:6px; }
+.as-studio small { font-size:12px; color:var(--ink-2); line-height:1.3; }
+.as-studio .new { font-style:normal; font-size:9.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; background:var(--ink); color:#fff; border-radius:999px; padding:1px 6px; }
+.as-studio .go { flex:none; padding:7px 12px; border-radius:999px; background:var(--ink); color:#fff; font-size:12.5px; font-weight:700; white-space:nowrap; }
 
-/* only one tab's content is visible */
+/* on the studio page, the panel shows the studio instead of the chat */
 .studio { display:none; flex:1 1 0; min-height:0; overflow-y:auto; padding:16px 16px 20px; flex-direction:column; gap:12px; font-size:13.5px; }
 .assistant.studio-on .studio { display:flex; }
 .studio [hidden] { display:none !important; }   /* cards use display:flex, which would beat the hidden attribute */
 .assistant.studio-on .as-context, .assistant.studio-on .as-log, .assistant.studio-on .as-compose { display:none; }
 
-.st-kicker { font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--accent); }
+.st-kicker { font-size:11px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--ink); }
 .st-title { display:block; font:500 24px "Iowan Old Style", Palatino, Georgia, serif; margin:2px 0 6px; }
 .st-note, .st-small { color:var(--muted); line-height:1.5; margin:0 0 12px; }
 .st-small { font-size:12px; margin:6px 0 0; display:block; }
@@ -45,6 +51,16 @@
 .st-swatches { display:flex; gap:6px; }
 .st-swatch { width:26px; height:26px; border-radius:8px; border:1px solid rgba(43,29,42,.15); background:var(--warm); }
 .st-spots { margin:0; padding-left:18px; color:var(--muted); font-size:12.5px; line-height:1.5; }
+.st-h2 { font-size:12px; color:var(--muted); margin-top:4px; }
+.st-have { display:flex; flex-wrap:wrap; gap:5px; }
+.st-have span { font-size:12px; padding:2px 9px; border-radius:999px; border:1px solid var(--line); color:var(--ink-2); }
+.st-missing { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+.st-missing li { display:flex; flex-direction:column; gap:6px; padding:8px 10px; border-radius:12px; background:var(--bg); }
+.st-miss { display:flex; align-items:center; gap:10px; }
+.st-miss > div { flex:1; display:flex; flex-direction:column; gap:2px; font-size:12.5px; line-height:1.4; color:var(--muted); }
+.st-found { max-height:200px; background:var(--card); border-radius:10px; padding:4px; }
+.st-missing li b { color:var(--ink); text-transform:capitalize; font-size:13px; }
+.st-miss button { min-height:30px; padding:4px 11px; border-radius:999px; font-size:12px; white-space:nowrap; box-shadow:none; }
 
 .st-card input[type=search] { width:100%; border-radius:12px; padding:9px 12px; background:var(--bg); }
 .st-results { display:grid; grid-auto-rows:max-content; gap:4px; max-height:228px; overflow-y:auto; }   /* rows keep their height; the list scrolls */
@@ -102,7 +118,7 @@
 /* "See it in your room" on product pages */
 
 /* the header and tabs keep their size; only the studio scrolls */
-.as-head, .as-tabs { flex:none; }
+.as-head, .as-studio { flex:none; }
 
 /* adjusting a preview: a glowing white dot on each item (hover it for the product's photo); one row per item below */
 .st-frame { position:relative; }
@@ -243,16 +259,13 @@
 .st-layout p { margin:6px 0 0; line-height:1.5; }
 .st-warn { padding:8px 10px; border-radius:10px; background:var(--warning-soft); border:1px solid var(--warning-line); color:var(--warning-ink); font-size:12.5px; }
 
-/* the top of the studio: open it in a bigger window */
-.st-top { display:flex; justify-content:flex-end; margin:-6px 0 -4px; }
-.st-top .link-btn { font-size:12px; }
 .st-room { display:flex; flex-direction:column; gap:12px; }
 .st-stage { display:flex; flex-direction:column; gap:6px; }
 
 /* the studio on its own page (studio_full.html): the panel fills the window, with the picture on the left */
 body.studio-full > header, body.studio-full > main, body.studio-full > footer, body.studio-full .demo-banner,
-body.studio-full .as-launch, body.studio-full .as-backdrop, body.studio-full .as-tabs, body.studio-full .as-resize,
-body.studio-full .skip-link, body.studio-full .st-top { display:none !important; }
+body.studio-full .as-launch, body.studio-full .as-backdrop, body.studio-full .as-studio, body.studio-full .as-resize,
+body.studio-full .skip-link, body.studio-full [data-collapse-assistant] { display:none !important; }
 body.studio-full .assistant { position:fixed; inset:0; width:100% !important; height:100dvh; transform:none; visibility:visible; box-shadow:none; border:0; }
 body.studio-full .assistant [data-close-assistant].x-close { display:inline-flex !important; }
 @media (min-width: 900px) {

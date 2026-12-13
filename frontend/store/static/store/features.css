@@ -1,0 +1,83 @@
+/* Landing page: what CHEE and Room Studio can do, as a 2 × 4 grid on a dark board (features.js).
+   Each tile: a chalk sketch drawn once when the row comes into view, three words, and a real screenshot. */
+
+.visually-hidden { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+.fx { position:relative; display:grid; gap:34px; padding:30px 34px 34px; border-radius:30px; color:#eef0ea;
+      background:radial-gradient(110% 80% at 15% 0%, #223029 0%, #18201d 55%, #131917 100%);
+      box-shadow:inset 0 0 0 1px rgba(255,255,255,.05), 0 20px 50px rgba(0,0,0,.2); }
+.fx-row { display:grid; gap:16px; }
+.fx-head { display:flex; align-items:center; gap:14px; }
+.fx-head h2 { margin:0; font:800 13px/1 -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing:.18em; text-transform:uppercase; color:#cfd6cf; }
+.fx-head::after { content:""; order:2; flex:1; height:1px; background:repeating-linear-gradient(90deg, rgba(238,240,234,.25) 0 6px, transparent 6px 12px); }
+.fx-try { order:3; display:inline-flex; align-items:center; gap:6px; min-height:34px; padding:5px 14px; border-radius:999px; border:1px solid rgba(238,240,234,.35);
+          background:transparent; color:#fff; font-size:13px; font-weight:650; box-shadow:none; }
+.fx-try:hover { background:#eef0ea; color:#18201d; border-color:#eef0ea; }
+.fx-try:focus-visible { outline:3px solid #f3c35b; outline-offset:3px; }
+
+.fx-grid { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:24px; }
+.fx-tile { display:flex; flex-direction:column; gap:10px; min-width:0; }
+.fx-icon { width:58px; height:58px; overflow:visible; opacity:0; }   /* hidden until drawn: no chalk specks */
+.drawn .fx-icon { opacity:1; }
+.fx-words { margin:0; font:750 18px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; letter-spacing:-.2px; color:#fff;
+            opacity:0; transform:translateY(5px); }
+.fx-shot { position:relative; aspect-ratio:1 / 1.08; border-radius:14px; overflow:hidden; background:#fffdf8;
+           box-shadow:0 10px 28px rgba(0,0,0,.35); opacity:0; transform:translateY(10px); transition:transform .25s; }
+.fx-shot img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; object-position:center; }
+.fx-tile:hover .fx-shot { transform:translateY(-3px); }
+.fx-shot.fill img { object-fit:cover; object-position:top center; }    /* crop to the part that matters */
+.fx-shot.fill.end img { object-position:bottom center; }
+.fx-shot.fill.low img { object-position:center 78%; }               /* confirmation cards: keep their buttons */
+.fx-shot.fill.left img { object-position:left top; }
+
+/* Room Studio's preview: the same room empty and furnished, with a slider (features.js) */
+.fx-wide { grid-column:span 2; }
+.fx-shot.ba { aspect-ratio:1200 / 661; cursor:ew-resize; touch-action:pan-y; user-select:none; -webkit-user-select:none; --p:50; }
+.fx-tile:hover .fx-shot.ba, .drawn .fx-tile:hover .fx-shot.ba { transform:none; }
+.fx-shot.ba img { object-fit:cover; pointer-events:none; -webkit-user-drag:none; }
+.ba-furn { position:absolute; inset:0; clip-path:inset(0 0 0 calc(var(--p) * 1%)); }
+.ba-tag { position:absolute; top:10px; z-index:3; padding:4px 11px; border-radius:999px; font-size:12px; font-weight:700; pointer-events:none;
+          background:rgba(255,253,248,.94); color:#161718; }
+.ba-tag.empty { left:10px; } .ba-tag.furn { right:10px; background:#161718; color:#fff; }
+.ba-line { position:absolute; top:0; bottom:0; left:calc(var(--p) * 1%); z-index:4; width:0; pointer-events:none; }
+.ba-line::before { content:""; position:absolute; top:0; bottom:0; left:-1.5px; width:3px; background:#fff; box-shadow:0 0 10px rgba(0,0,0,.35); }
+.ba-knob { position:absolute; top:50%; left:0; width:42px; height:42px; margin:-21px 0 0 -21px; border-radius:50%; display:grid; place-items:center;
+           background:#fff; color:#161718; font-size:17px; font-weight:800; letter-spacing:5px; text-indent:5px; box-shadow:0 5px 18px rgba(0,0,0,.35); }
+.ba-range { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+.fx-shot.ba:focus-within .ba-knob { outline:3px solid #f3c35b; outline-offset:3px; }
+
+/* wide screens: the whole board fits in the first view, without scrolling (features.js measures where it starts) */
+@media (min-width: 1101px) and (min-height: 600px) {
+  .fx { height:calc(100svh - var(--fx-top, 160px) - 16px); min-height:540px; grid-template-rows:minmax(0, 1fr) minmax(0, 1fr);
+        gap:18px; padding:20px 26px 22px; }
+  .fx-row { grid-template-rows:auto minmax(0, 1fr); min-height:0; gap:10px; }
+  .fx-grid { min-height:0; grid-template-rows:minmax(0, 1fr); gap:20px; }
+  .fx-tile { min-height:0; gap:6px; }
+  .fx-icon { width:38px; height:38px; }
+  .fx-words { font-size:16px; }
+  .fx-shot, .fx-shot.ba { flex:1; min-height:0; aspect-ratio:auto; }
+}
+
+/* the chalk sketches: drawn once with stroke-dashoffset, one tile after another */
+.chalk path, .chalk circle, .chalk ellipse, .chalk line { fill:none; stroke:#eef0ea; stroke-width:2.6; stroke-linecap:round; stroke-linejoin:round;
+               filter:url(#chalk-grain); stroke-dasharray:1; stroke-dashoffset:1; }
+.chalk .sun { stroke:#f3c35b; } .chalk .mint { stroke:#7fd3c9; }
+.drawn .chalk * { stroke-dashoffset:0; transition:stroke-dashoffset .6s cubic-bezier(.45, .1, .3, 1) calc(var(--i, 0) * .22s + var(--d, 0s)); }
+.drawn .fx-words { opacity:1; transform:none; transition:opacity .4s calc(var(--i, 0) * .22s + .5s), transform .4s calc(var(--i, 0) * .22s + .5s); }
+.drawn .fx-shot { opacity:1; transform:none; transition:opacity .5s calc(var(--i, 0) * .22s + .7s), transform .5s calc(var(--i, 0) * .22s + .7s); }
+.drawn .fx-tile:hover .fx-shot { transform:translateY(-3px); transition:transform .25s; }
+
+@media (max-width: 1100px) { .fx-grid { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) {      /* phones: each row scrolls sideways, one tile and a peek of the next */
+  .fx { padding:22px 0 24px; border-radius:22px; gap:26px; }
+  .fx-head { padding:0 18px; }
+  .fx-grid { grid-auto-flow:column; grid-template-columns:none; grid-auto-columns:76%; overflow-x:auto; scroll-snap-type:x mandatory;
+             padding:0 18px 6px; scroll-padding:0 18px; scrollbar-width:none; gap:16px; }
+  .fx-grid::-webkit-scrollbar { display:none; }
+  .fx-tile { scroll-snap-align:start; }
+  .fx-wide { grid-column:auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chalk * { stroke-dashoffset:0 !important; transition:none !important; }
+  .fx-icon { opacity:1; }
+  .fx-words, .fx-shot { opacity:1 !important; transform:none !important; transition:none !important; }
+}

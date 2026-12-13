@@ -1,0 +1,234 @@
+/* CheeBag "chalkboard" theme: the whole store on a dark green board, with chalk-white text and saffron and mint
+   chalk accents. Product photos sit on white "paper" so they look like pictures pinned to the board.
+   Loaded last (after every page's own styles). To go back to the cream theme, remove its <link> in base.html. */
+
+:root {
+  --bg:#141a18; --card:#1b2320; --card-2:#222c28; --ink:#eef0ea; --ink-2:#cdd5cd; --muted:#97a39b;
+  --line:rgba(238,240,234,.12); --line-2:rgba(238,240,234,.22);
+  --accent:#f3c35b; --accent-2:#f6d27e; --accent-soft:rgba(243,195,91,.16); --warm:#222c28;
+  --saffron:#f3c35b; --saffron-soft:rgba(243,195,91,.16);
+  --turq:#7fd3c9; --turq-ink:#8fe0d6; --turq-soft:rgba(127,211,201,.14);
+  --board-ink:#0f1412;           /* the darkest board colour: text on light chalk buttons */
+  --paper:#ffffff;               /* behind product photos (they have white backgrounds) */
+  --primary:#7fd3c9; --primary-hover:#9be2d9; --primary-press:#6bc2b8; --primary-soft:rgba(127,211,201,.14); --primary-line:rgba(127,211,201,.45);
+  --danger:#c94a3e; --danger-hover:#d65a4e; --danger-soft:rgba(224,87,74,.14); --danger-line:rgba(224,87,74,.45);
+  --warning-ink:#f6d27e; --warning-soft:rgba(243,195,91,.12); --warning-line:rgba(243,195,91,.4);
+  --disabled-bg:#2a3430; --disabled-ink:#6f7c75; --secondary-line:rgba(238,240,234,.3);
+  color-scheme:dark;
+}
+
+/* ---------- the board ---------- */
+body { background:var(--bg); color:var(--ink);
+       background-image:radial-gradient(1200px 700px at 10% -10%, rgba(127,211,201,.07), transparent 60%),
+                        radial-gradient(900px 600px at 95% 10%, rgba(243,195,91,.05), transparent 60%),
+                        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .035 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+       background-attachment:fixed; }
+h1, h2, .brand { font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+h1 { font-weight:800; letter-spacing:-.6px; }
+h2 { font-weight:750; letter-spacing:-.3px; }
+.muted { color:var(--muted); }
+a { color:inherit; }
+::selection { background:rgba(243,195,91,.35); }
+
+/* a chalk underline under page titles */
+main h1:not(.visually-hidden) { display:inline-block; padding-bottom:10px; background-repeat:no-repeat; background-position:0 100%; background-size:min(100%, 220px) 9px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 9' preserveAspectRatio='none'%3E%3Cpath d='M2 6 C40 2 80 7 120 4 S190 3 218 5' fill='none' stroke='%23f3c35b' stroke-width='2.6' stroke-linecap='round' opacity='.85'/%3E%3C/svg%3E"); }
+
+/* cards: a slightly lighter patch of board */
+.card { background:var(--card); border:1px solid var(--line); box-shadow:0 1px 0 rgba(255,255,255,.03) inset; }
+
+/* ---------- header and footer ---------- */
+.demo-banner { background:#0c100e; color:#b9c4bc; border-bottom:1px solid var(--line); }
+.demo-banner a { color:#fff; }
+.demo-banner { font-size:13.5px; padding:9px 16px; }   /* bigger portfolio line */
+.demo-banner { position:sticky; top:0; z-index:30; }   /* stays at the top while scrolling, under the CHEE panel */
+.demo-banner a { text-decoration:underline; text-underline-offset:2px; }
+@media (max-width: 1080px) { .demo-banner .long { display:none; } .demo-banner .short { display:inline; } }   /* short line before the long one wraps */
+header { background:rgba(15,20,18,.86); backdrop-filter:blur(8px); border-bottom:1px dashed var(--line-2); }
+.brand, .brand span { color:#fff; }
+.brand .brand-bag { color:var(--saffron); }
+.brand small { color:var(--muted); }
+nav > a, nav .drop > a { color:var(--muted); }
+nav a:hover { color:#fff; }
+nav a.active { color:#fff; border-bottom:2px dashed var(--saffron); }
+nav a.nav-studio { background:var(--saffron); color:var(--board-ink); box-shadow:0 0 0 0 rgba(243,195,91,.5), 0 4px 16px rgba(243,195,91,.25); }
+nav a.nav-studio:hover { background:#f6d27e; color:var(--board-ink); }
+nav a.nav-studio .new { background:var(--board-ink); color:#fff; }
+nav .menu { background:var(--card-2); border-color:var(--line-2); box-shadow:0 16px 40px rgba(0,0,0,.45); }
+nav .menu a:hover { background:rgba(255,255,255,.06); }
+.search { background:var(--card); border-color:var(--line-2); color:var(--muted); }
+.search:focus-within { border-color:var(--saffron); }
+.search input[type=search] { background:transparent; color:#fff; }
+.account summary { background:var(--card); border-color:var(--line-2); }
+.account summary:hover, .account[open] summary { border-color:var(--ink); }
+.account.no-customer summary { border-color:var(--saffron); box-shadow:0 0 0 3px var(--accent-soft); }
+.avatar { background:var(--accent-soft); color:var(--saffron); }
+.account .panel { background:var(--card-2); border-color:var(--line-2); box-shadow:0 18px 44px rgba(0,0,0,.5); color:var(--muted); }
+.persona { background:var(--card); border-color:var(--line); color:var(--ink); }
+.persona:hover, .persona.on { border-color:var(--saffron); background:var(--card-2); }
+footer { background:#0f1412; border-top:1px dashed var(--line-2); color:var(--muted); }
+footer a { color:#fff; }
+.skip-link { background:var(--saffron); color:var(--board-ink); }
+
+/* ---------- form fields ---------- */
+select, input[type=search], input[type=text], input[type=number], input[type=email], textarea {
+  background:var(--card-2); color:var(--ink); border:1px solid var(--line-2); }
+select:focus, input:focus, textarea:focus { border-color:var(--saffron); }
+::placeholder { color:#8d9991; opacity:1; }
+
+/* ---------- buttons (buttons.css rules, in chalk) ---------- */
+:where(button, .btn) { color:var(--board-ink); }
+.btn { color:var(--board-ink); }
+button:hover, .btn:hover { box-shadow:0 4px 18px rgba(127,211,201,.18); }
+.btn.ghost, .btn.secondary, .btn.studio-btn, .cc-no, .st-pact button.ghost { background:transparent; color:var(--ink); border-color:var(--secondary-line); }
+.btn.ghost:hover, .btn.secondary:hover, .btn.studio-btn:hover, .cc-no:hover, .st-pact button.ghost:hover { background:rgba(255,255,255,.06); border-color:var(--ink); }
+.btn.studio-btn svg.i { color:var(--saffron); }
+.btn.danger, .cc-yes { color:#fff; }
+.btn.ai { background:var(--saffron); color:var(--board-ink); }
+.btn.ai svg.spark { color:var(--board-ink); }
+.link-btn { color:var(--turq-ink); }
+.link-btn:hover { color:#fff; }
+button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline-color:var(--saffron); }
+.chips button, .st-chips button { background:transparent; color:var(--ink); border-color:var(--line-2); }
+
+/* ---------- status chips ---------- */
+.chip { background:rgba(255,255,255,.08); color:var(--ink-2); }
+.chip.pending, .chip.processing { background:rgba(243,195,91,.16); color:#f6d27e; }
+.chip.shipped, .chip.in_transit { background:rgba(127,211,201,.16); color:#8fe0d6; }
+.chip.delivered, .chip.paid { background:rgba(122,201,120,.16); color:#9ad898; }
+.chip.cancelled, .chip.refunded { background:rgba(224,87,74,.16); color:#f2978d; }
+.chip.delayed { background:rgba(240,150,90,.16); color:#f5b07e; }
+.chip.soon { background:var(--accent-soft); color:var(--saffron); }
+.pc-status { background:rgba(255,255,255,.08); color:var(--ink-2); }
+.pc-status.delivered { background:rgba(122,201,120,.16); color:#9ad898; }
+.pc-status.shipped { background:rgba(127,211,201,.16); color:#8fe0d6; }
+.pc-status.cancelled { background:rgba(255,255,255,.07); color:var(--muted); }
+.pc-status.pending, .pc-status.processing { background:rgba(243,195,91,.16); color:#f6d27e; }
+
+/* ---------- product photos on white paper ---------- */
+.pc-pic, .product .img, .pick .img, .detail .img { background:var(--paper); }
+.pc-pic, .pick .img, .product .img { border-bottom:0; }
+.cat-tile img, .line img, .item img, .st-pick img, .st-adj img, .st-quick-name img, .st-item img, .st-pcard img {
+  background:var(--paper); mix-blend-mode:normal; border-radius:10px; }
+.cat-tile img { padding:8px; width:74px; height:74px; border-radius:16px; }
+
+/* ---------- home ---------- */
+.section-head h2 { display:flex; align-items:center; gap:14px; flex:1; font-size:24px; font-weight:800; }
+.section-head h2::after { content:""; flex:1; min-width:30px; height:1px; margin-right:6px;
+                          background:repeating-linear-gradient(90deg, rgba(238,240,234,.22) 0 6px, transparent 6px 12px); }
+.section-head a { color:var(--turq-ink); font-weight:600; }
+.cat-tile { background:var(--card); border-color:var(--line); color:var(--ink); transition:transform .18s, border-color .18s; }
+.cat-tile:hover { border-color:var(--saffron); transform:translateY(-3px) rotate(-.6deg); }
+.cats-next { background:var(--card-2); color:var(--ink); border-color:var(--line-2); }
+.tabs a { color:var(--muted); }
+.tabs a:hover { background:rgba(255,255,255,.06); color:#fff; }
+.tabs a.on { background:var(--saffron); color:var(--board-ink); }
+.pick { background:var(--card); border-color:var(--line); }
+.pick:hover { border-color:var(--saffron); }
+.pick .stars b, .pc-rate, .review .stars { color:var(--saffron); }
+.fx.fx { background:linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.015)); border:1px dashed var(--line-2); box-shadow:none; }
+
+/* ---------- shop and product pages ---------- */
+.product { background:var(--card); }
+.product:hover { box-shadow:0 14px 34px rgba(0,0,0,.45); border-color:var(--line-2); }
+.product .cat, .stars, .crumb, .full-title, .back { color:var(--muted); }
+.out, .stock.out { color:#f2978d; }
+.desc { color:var(--ink-2); }
+.specs th { color:var(--muted); }
+.seller b { color:#fff; }
+.price .cur { color:var(--muted); }
+
+/* ---------- cart and orders ---------- */
+.demo-note { background:var(--card-2); color:var(--ink-2); border:1px dashed var(--line-2); }
+.error { background:var(--danger-soft); color:#f2978d; }
+.alert { background:rgba(240,150,90,.14); color:#f5b07e; }
+.filters a { background:transparent; border-color:var(--line-2); color:var(--ink-2); }
+.filters a.on { background:var(--saffron); color:var(--board-ink); border-color:var(--saffron); }
+.orders tbody tr:hover { background:rgba(255,255,255,.03); }
+.orders a { color:#fff; }
+.total { border-top-color:var(--ink); }
+.timeline li::before { background:var(--saffron); }
+
+/* ---------- the CHEE panel ---------- */
+.assistant { background:#161d1a; border-left-color:var(--line-2) !important; }
+.as-head { background:#0f1412; color:#fff; border-bottom:1px dashed var(--line-2); }
+.as-avatar { background:#f5ecdd; }
+.as-studio { background:linear-gradient(135deg, rgba(243,195,91,.22), rgba(243,195,91,.08)); border-color:rgba(243,195,91,.45); color:var(--ink);
+             box-shadow:none; }
+.as-studio:hover { box-shadow:0 6px 20px rgba(243,195,91,.15); }
+.as-studio > i, .as-studio .go { background:var(--saffron); color:var(--board-ink); }
+.as-studio .new { background:var(--saffron); color:var(--board-ink); }
+.as-studio small { color:var(--ink-2); }
+.as-context { background:var(--card); color:var(--muted); border-bottom-color:var(--line); }
+.as-context b { color:#fff; }
+.msg.user .b { background:var(--ink); color:var(--board-ink); }
+.msg.bot .b { background:var(--card-2); border-color:var(--line); color:var(--ink); }
+.msg.err .b { background:var(--danger-soft); color:#f2978d; }
+.msg.event { background:var(--card-2); color:var(--muted); }
+.msg.event.ok { color:#9ad898; }
+.tool { background:transparent; border-color:var(--line-2); color:var(--ink-2); }
+.typing { background:var(--card-2); }
+.as-suggest button { background:transparent; color:var(--ink); border-color:var(--line-2); }
+.as-suggest button:hover { border-color:var(--saffron); }
+.as-compose { border-top:1px dashed var(--line-2); }
+.as-compose textarea { background:var(--card); border-color:var(--line-2); color:var(--ink); }
+.as-compose textarea:focus { background:var(--card-2); border-color:var(--saffron); }
+.as-launch { background:#0f1412; color:#fff; border:1px solid rgba(243,195,91,.5); box-shadow:0 10px 30px rgba(0,0,0,.45); }
+.as-backdrop { background:rgba(0,0,0,.5); }
+.as-gate b { color:#fff; }
+.cc { background:var(--card-2); border-color:var(--line-2); }
+.cc-items .amt, .cc-sums dt, .cc-cons, .cc-foot { color:var(--muted); }
+.cc-sums { border-color:var(--line); }
+.cc[data-state="confirmed"] { background:rgba(122,201,120,.08); border-color:rgba(122,201,120,.4); }
+.cc[data-state="confirmed"] .cc-foot { color:#9ad898; }
+.cc[data-state="failed"] .cc-foot { color:#f2978d; }
+.pc, .pc-head { background:var(--card); border-color:var(--line); color:var(--ink); }
+.pc:hover, .pc-head:hover { border-color:var(--saffron); box-shadow:0 6px 18px rgba(0,0,0,.35); }
+.pc-add.added { background:var(--turq-soft); color:var(--turq-ink); }
+.pc-qty { background:var(--board-ink); color:#fff; }
+.pc-go, .pc-cart { color:var(--turq-ink); }
+
+/* ---------- Room Studio ---------- */
+.studio { color:var(--ink); }
+.st-card { background:var(--card); border-color:var(--line); }
+.st-card p, .st-reply { color:var(--ink-2); }
+.st-kicker { color:var(--saffron); }
+.st-drop { background:var(--card); border-color:var(--line-2); color:var(--ink-2); }
+.st-drop:hover, .st-drop.over { border-color:var(--saffron); background:var(--card-2); }
+.st-sample { background:var(--card); border-color:var(--line); color:var(--ink); }
+.st-sample:hover { border-color:var(--saffron); }
+.st-tag { background:var(--turq-soft); color:var(--turq-ink); }
+.st-swatch { border-color:rgba(255,255,255,.2); }
+.st-have span { border-color:var(--line-2); color:var(--ink-2); }
+.st-missing li { background:var(--card-2); }
+.st-missing li b { color:#fff; }
+.st-found { background:var(--card); }
+.st-item { color:var(--ink); }
+.st-item:hover { background:rgba(255,255,255,.05); }
+.st-item.on { background:var(--turq-soft); }
+.st-item .st-add { border-color:var(--line-2); color:var(--ink); background:transparent; }
+.st-item.on .st-add { color:var(--board-ink); }
+.st-pick { background:var(--card-2); border-color:var(--line); }
+.st-selected { background:var(--card-2); border-color:var(--line); }
+.st-x:hover { background:rgba(255,255,255,.08); color:#f2978d; }
+.st-pcard { background:var(--card-2); border-color:var(--line); }
+.st-pcard small { color:var(--muted); }
+.st-total { color:#fff; }
+.st-source { background:var(--card); border-color:var(--line); }
+.st-source button { color:var(--ink-2); background:transparent; }
+.st-source button[aria-pressed="true"] { background:var(--saffron); color:var(--board-ink); }
+.st-msg.st-user .st-b { background:var(--ink); color:var(--board-ink); }
+.st-msg.st-bot .st-b { background:var(--card-2); color:var(--ink); }
+.st-form textarea, .st-plan input, .st-budget { background:var(--card-2); color:var(--ink); border-color:var(--line-2); }
+.st-form textarea:focus { background:var(--card-2); border-color:var(--saffron); }
+.st-chip-n { background:var(--board-ink); color:#fff; }
+.st-undo:hover { background:rgba(255,255,255,.06); border-color:var(--ink); }
+.st-adj { background:var(--card-2); border-color:var(--line); }
+.st-banner { background:var(--card-2); color:var(--ink); border-color:var(--line-2); }
+.st-warn { background:var(--warning-soft); color:var(--warning-ink); border-color:var(--warning-line); }
+.st-quick { background:var(--card-2); color:var(--ink); border-color:var(--line-2); box-shadow:0 14px 34px rgba(0,0,0,.5); }
+.st-photo { background:var(--card-2); }
+.st-credit, .st-small, .st-note { color:var(--muted); }
+body.studio-full .assistant { background:var(--bg); }
+.st-title { font:800 24px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; letter-spacing:-.4px; color:#fff; }
+.fx .fx-shot { background:var(--card-2); box-shadow:0 0 0 1px var(--line), 0 12px 30px rgba(0,0,0,.4); }   /* features.css loads later, inside the page */

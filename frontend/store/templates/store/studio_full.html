@@ -1,5 +1,6 @@
 {% extends "store/base.html" %}
-{# Room studio on its own page, in a window the size of the screen ("Open in a bigger window" in the CHEE panel).
-   It is the same studio as in the panel; studio.css lays it out for a big screen and studio.js keeps both in sync. #}
-{% block title %}Room studio{% endblock %}
+{# Room studio's own page, opened in another tab by every "Room studio" button. It fills the CHEE panel with the
+   studio (studio.css lays it out for a big screen); store pages share its state through localStorage (studio.js). #}
+{% block title %}Room Studio{% endblock %}
 {% block content %}<script>document.body.classList.add("studio-full");</script>{% endblock %}
+{% block studio %}{% include "store/_studio.html" %}{% endblock %}

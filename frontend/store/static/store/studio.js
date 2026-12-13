@@ -1,11 +1,11 @@
-// Room studio: the second tab of the CHEE panel.
+// Room studio, on its own page (studio_full.html). On store pages this file only opens that page in another tab.
 // Upload a room photo -> CHEE describes it -> choose up to 6 products (or let CHEE pick a set for a budget)
 // -> see them in the room -> drag them / recolour them and update the preview -> ask about the room.
 // Everything shown here is built with textContent (never HTML from the model or the server).
 (() => {
   const panel = document.getElementById("assistant");
   const studio = document.getElementById("studio");
-  if (!panel || !studio) return;
+  if (!panel) return;
 
   const $ = (sel) => studio.querySelector(sel);
   const node = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
@@ -34,6 +34,29 @@
   if (state.product) { if (!state.items.length) state.items = [state.product]; delete state.product; }   // older single-product state
   const newRoom = () => ({ ...fresh(), items: state.items });   // a new photo keeps the chosen products
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+
+  // store pages: Room studio isn't in the panel. "Room studio" and "See it in your room" open its page in another
+  // tab (the same tab each time); a product is added to the studio first, through the shared state
+  if (!studio) {
+    const url = panel.dataset.studioUrl;
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-open-studio], [data-studio-product]");
+      if (b) {
+        e.preventDefault();
+        const id = b.dataset.studioProduct;
+        if (id && !state.items.some((i) => String(i.id) === id) && state.items.length < MAX_ITEMS) {
+          state.items.push({ id, name: b.dataset.name, price: b.dataset.price, image_url: b.dataset.image,
+                             store: "CheeBag", link: `/products/${id}/` });
+          save();
+        }
+        const win = window.open(url, "cheebag-studio");
+        if (win) win.focus(); else location.href = url;     // pop-ups blocked: open it here instead
+      }
+      if (e.target.closest("[data-new-chat]")) { state = undefined; state = fresh(); save(); }   // a fresh start for the demo
+    });
+    return;
+  }
+
   let busy = false;
   let selected = null;          // the item picked on the picture (its id), for the quick-edit box
 
@@ -102,14 +125,7 @@
     return data;
   }
 
-  // ---------- tabs: Chat | Room studio ----------
-  function showTab(name) {
-    panel.classList.toggle("studio-on", name === "studio");
-    panel.querySelectorAll("[data-as-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.asTab === name)));
-    try { sessionStorage.setItem(KEY + "-tab", name); } catch (e) {}
-  }
-  panel.querySelectorAll("[data-as-tab]").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.asTab)));
-  try { if (sessionStorage.getItem(KEY + "-tab") === "studio") showTab("studio"); } catch (e) {}
+  panel.classList.add("studio-on");      // the studio page: the panel shows the studio instead of the chat
 
   // ---------- 1. the photo ----------
   async function upload(file) {
@@ -151,6 +167,21 @@
     const parts = [node("b", "st-h", "What CHEE sees"), head, swatches, node("p", null, a.summary)];
     if ((a.free_spots || []).length) {
       const ul = node("ul", "st-spots"); a.free_spots.forEach((s) => ul.append(node("li", null, s))); parts.push(ul);
+    }
+    if ((a.items || []).length) {         // the furniture CHEE sees in the photo
+      const have = node("div", "st-have"); a.items.forEach((i) => have.append(node("span", null, i)));
+      parts.push(node("b", "st-h2", "In your room"), have);
+    }
+    if ((a.missing || []).length) {       // what's missing, with a reason; "Find one" lists real products for it
+      const ul = node("ul", "st-missing");
+      a.missing.forEach((m) => {
+        const li = node("li"), row = node("div", "st-miss"), text = node("div");
+        text.append(node("b", null, m.item), node("span", null, m.reason));
+        const find = node("button", null, "Find one"); find.type = "button";
+        find.addEventListener("click", () => findMissing(m, li, find));
+        row.append(text, find); li.append(row); ul.append(li);
+      });
+      parts.push(node("b", "st-h2", "What's missing"), ul);
     }
     box.replaceChildren(...parts);
     $("[data-st-plan] button").disabled = notRoom();
@@ -212,21 +243,45 @@
     try {
       const url = shopsMode() ? studio.dataset.shopsUrl : studio.dataset.productsUrl;
       const data = await api(`${url}?q=${encodeURIComponent(q)}`, { method: "GET" });
-      list.replaceChildren(...data.products.map((p) => {
-        const b = node("button", "st-item"); b.type = "button"; b.dataset.id = p.id;
-        const img = node("img"); img.src = p.image_url || ""; img.alt = ""; img.loading = "lazy";
-        const name = node("span", "st-name", p.name);
-        if (storeLabel(p)) name.prepend(node("em", "st-store", storeLabel(p)));
-        b.append(img, name, node("span", "st-price", `$${p.price}`), node("span", "st-add", "+"));
-        b.addEventListener("click", () => (has(p.id) ? remove(p.id) : add(p)));
-        return b;
-      }));
+      list.replaceChildren(...data.products.map(productRow));
       if (!data.products.length) list.replaceChildren(node("p", "st-small", shopsMode()
         ? "None of our 14 shops came up for that. Try other words." : "No products match that search."));
       drawSelected();
     } catch (e) {
       list.replaceChildren(node("p", "st-small err", e.message));
       if (e.status === 429) showError(e);      // e.g. today's shop searches are used up
+    }
+  }
+
+  // one product in a list: click to add it to the preview, click again to take it out
+  function productRow(p) {
+    const b = node("button", "st-item" + (has(p.id) ? " on" : "")); b.type = "button"; b.dataset.id = p.id;
+    const img = node("img"); img.src = p.image_url || ""; img.alt = ""; img.loading = "lazy";
+    const name = node("span", "st-name", p.name);
+    if (storeLabel(p)) name.prepend(node("em", "st-store", storeLabel(p)));
+    b.append(img, name, node("span", "st-price", `$${p.price}`), node("span", "st-add", "+"));
+    b.addEventListener("click", () => (has(p.id) ? remove(p.id) : add(p)));
+    return b;
+  }
+
+  // "Find one" under a missing item: that category's products, right there
+  async function findMissing(m, li, btn) {
+    const open = li.querySelector(".st-found");
+    if (open) { open.remove(); btn.textContent = "Find one"; return; }
+    const box = node("div", "st-results st-found"); li.append(box); btn.textContent = "Hide";
+    const byCategory = !shopsMode() && m.category && m.category !== "other";
+    const url = shopsMode() ? studio.dataset.shopsUrl : studio.dataset.productsUrl;
+    box.replaceChildren(node("p", "st-small", shopsMode() ? "Searching the shops…" : "Loading…"));
+    try {
+      const data = await api(`${url}?${byCategory ? "category" : "q"}=${encodeURIComponent(byCategory ? m.category : m.item)}`, { method: "GET" });
+      // closest names first: for "floor lamp", floor lamps before table lamps
+      const words = m.item.toLowerCase().split(/\s+/), score = (p) => words.filter((w) => p.name.toLowerCase().includes(w)).length;
+      box.replaceChildren(...[...data.products].sort((a, b) => score(b) - score(a)).map(productRow));
+      if (!data.products.length) box.replaceChildren(node("p", "st-small", shopsMode()
+        ? "None of our shops came up for that." : "CheeBag doesn't sell this yet. Switch to Online shops to look there."));
+    } catch (e) {
+      box.replaceChildren(node("p", "st-small err", e.message));
+      if (e.status === 429) showError(e);
     }
   }
 
@@ -708,36 +763,9 @@
   form.addEventListener("submit", (e) => { e.preventDefault(); ask(input.value); });
   input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); ask(input.value); } });
 
-  // "Try Room studio" on the landing page: open CHEE on the Room studio tab
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest("[data-open-studio]")) return;
-    window.cheebagAsk?.();
-    showTab("studio");
-  });
-
-  // "See it in your room" buttons on product pages
-  document.addEventListener("click", (e) => {
-    const b = e.target.closest("[data-studio-product]");
-    if (!b) return;
-    add({ id: b.dataset.studioProduct, name: b.dataset.name, price: b.dataset.price, image_url: b.dataset.image });
-    window.cheebagAsk?.();      // opens the CHEE panel (or focuses it when it's docked)
-    showTab("studio"); draw();
-    if (state.room) $("[data-st-render]").scrollIntoView({ behavior: "smooth", block: "center" });
-  });
-
-  // ---------- the bigger window: the same studio on its own page, the size of the screen ----------
-  const full = document.body.classList.contains("studio-full");
-  $("[data-st-popout]").addEventListener("click", () => {
-    const url = studio.dataset.fullUrl;
-    const win = window.open(url, "cheebag-studio", `popup,left=0,top=0,width=${screen.availWidth},height=${screen.availHeight}`);
-    if (win) win.focus(); else location.href = url;           // pop-ups blocked: open it here instead
-  });
-  if (full) {
-    showTab("studio");
-    // the panel's ✕ closes this window (or goes back to the store if it wasn't opened as a window)
-    panel.querySelector(".x-close")?.addEventListener("click", () => { if (window.opener) window.close(); else location.href = "/"; });
-  }
-  // the panel and the bigger window share the studio: when one changes it, the other redraws
+  // the panel's ✕ closes this tab (or goes back to the store if it wasn't opened from the store)
+  panel.querySelector(".x-close")?.addEventListener("click", () => { if (window.opener) window.close(); else location.href = "/"; });
+  // store pages can change the studio too (e.g. "See it in your room" adds a product): redraw when they do
   window.addEventListener("storage", (e) => {
     if (e.key !== KEY || busy || e.newValue === JSON.stringify(state)) return;
     let next;

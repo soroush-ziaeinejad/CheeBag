@@ -5,9 +5,12 @@ import anthropic
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 from .agent import MODEL, run_agent
+import threading
+from . import policies
 
 
 app = FastAPI(title="CheeBag · CHEE Service")
+threading.Thread(target=policies.get_collection, daemon=True).start()   # build the policy index in the backgrounddocker compose up -d --build agent
 API_KEY_SET = bool(os.environ.get("ANTHROPIC_API_KEY"))
 
 

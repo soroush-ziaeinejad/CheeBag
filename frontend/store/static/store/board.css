@@ -1,0 +1,104 @@
+/* Landing page: a black board with two features, CHEE and Room Studio (board.js).
+   Each feature, top to bottom: a chalk-drawn icon, three words, an animated example, and "Try this feature".
+   Everything is drawn once when it comes into view and then stays. */
+
+.board { position:relative; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); border-radius:30px; overflow:hidden;
+         color:#f2efe6; background:radial-gradient(120% 90% at 20% 0%, #26292c 0%, #161718 55%, #0f1011 100%);
+         box-shadow:inset 0 0 0 1px rgba(255,255,255,.06), 0 20px 50px rgba(0,0,0,.25); }
+.board::before { content:""; position:absolute; inset:0; pointer-events:none; opacity:.35;            /* faint chalk dust */
+                 background:radial-gradient(circle at 70% 30%, rgba(255,255,255,.05), transparent 40%),
+                            radial-gradient(circle at 25% 80%, rgba(255,255,255,.04), transparent 45%); }
+.visually-hidden { position:absolute; width:1px; height:1px; margin:-1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+/* the chalk line between the two features: down the middle, or across on narrow screens */
+.split { position:absolute; left:-6px; top:40px; bottom:40px; width:12px; height:calc(100% - 80px); overflow:visible; pointer-events:none; }
+.split path { stroke-width:2; opacity:.4; filter:none; }
+
+.feat { position:relative; display:flex; flex-direction:column; align-items:flex-start; gap:14px; padding:34px 40px 36px; min-width:0; }
+.feat-icon { width:104px; height:86px; flex:none; overflow:visible; }
+.feat-words { margin:0; font:800 32px/1.1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+              letter-spacing:-.6px; color:#fff; opacity:0; transform:translateY(6px); }
+
+/* chalk strokes: drawn with stroke-dashoffset, once */
+.chalk path, .chalk line, .chalk polyline, .chalk circle, .chalk rect { fill:none; stroke:#f2efe6; stroke-width:3; stroke-linecap:round;
+               stroke-linejoin:round; filter:url(#chalk-grain); stroke-dasharray:1; stroke-dashoffset:1; }
+.chalk .soft { stroke-width:2; opacity:.7; }
+.chalk .sun { stroke:#f3c35b; }
+.chalk .mint { stroke:#7fd3c9; }
+.drawn .chalk path, .drawn .chalk line, .drawn .chalk polyline, .drawn .chalk circle, .drawn .chalk rect {
+  stroke-dashoffset:0; transition:stroke-dashoffset var(--t, .7s) cubic-bezier(.45, .1, .3, 1) var(--d, 0s); }
+.drawn .feat-words { opacity:1; transform:none; transition:opacity .5s 1s, transform .5s 1s; }
+
+/* the example: a chalk frame around a live demo */
+.feat-ex { position:relative; align-self:stretch; display:flex; flex-direction:column; padding:12px; opacity:0; transform:translateY(8px); }
+@media (min-width: 981px) {      /* side by side: both examples fill the same height, so the buttons line up */
+  .feat-ex { flex:1; }
+  .feat-ex > .ba { flex:1; aspect-ratio:auto; min-height:300px; }
+}
+.drawn .feat-ex { opacity:1; transform:none; transition:opacity .5s 1.6s, transform .5s 1.6s; }
+.feat-frame { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
+.feat-frame path { stroke-width:.42; filter:none; opacity:.85; }   /* the grain filter would scatter a stretched line */
+.feat-frame path + path { opacity:.35; }
+.drawn .feat-frame path { --d:1.4s; --t:1.1s; }
+
+.try { margin-top:auto; display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:6px 20px; border-radius:999px;
+       background:#f2efe6; color:#161718; border:0; font:700 15px/1 -apple-system, "Segoe UI", Roboto, sans-serif; box-shadow:none;
+       opacity:0; transition:opacity .4s 2.2s, background .15s; }
+.drawn .try { opacity:1; }
+.try:hover { background:#fff; }
+.try:focus-visible { outline:3px solid #f3c35b; outline-offset:3px; }
+
+/* Room Studio's example: the before / after slider */
+.ba { --p:50; position:relative; aspect-ratio:1200 / 661; border-radius:14px; overflow:hidden; background:#333; touch-action:pan-y;
+      cursor:ew-resize; user-select:none; -webkit-user-select:none; }
+.ba img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; -webkit-user-drag:none; }
+.ba-furn { position:absolute; inset:0; clip-path:inset(0 0 0 calc(var(--p) * 1%)); }
+.ba-tag { position:absolute; top:10px; z-index:3; padding:4px 11px; border-radius:999px; font-size:12px; font-weight:700; pointer-events:none;
+          background:rgba(255,253,248,.94); color:#1d1a1c; }
+.ba-tag.empty { left:10px; } .ba-tag.furn { right:10px; background:#161718; color:#fff; }
+.ba-line { position:absolute; top:0; bottom:0; left:calc(var(--p) * 1%); z-index:4; width:0; pointer-events:none; }
+.ba-line::before { content:""; position:absolute; top:0; bottom:0; left:-1.5px; width:3px; background:#fff; box-shadow:0 0 10px rgba(0,0,0,.35); }
+.ba-knob { position:absolute; top:50%; left:0; width:46px; height:46px; margin:-23px 0 0 -23px; border-radius:50%; display:grid; place-items:center;
+           background:#fff; color:#161718; font-size:18px; font-weight:800; letter-spacing:5px; text-indent:5px; box-shadow:0 5px 18px rgba(0,0,0,.35); }
+.ba.dragging .ba-knob { transform:scale(1.08); }
+.ba-range { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+.ba:focus-within .ba-knob { outline:3px solid #f3c35b; outline-offset:3px; }
+
+/* CHEE's example: the compact panel (the app's own header, bubbles and product cards) */
+.mini { display:flex; flex-direction:column; border-radius:14px; overflow:hidden; background:var(--card); color:var(--ink); }
+.mini .as-head { padding:9px 13px; }
+.mini .as-avatar { width:34px; height:34px; }
+.mini-log { display:flex; flex-direction:column; gap:10px; padding:12px; min-height:258px; }
+.mini .msg { max-width:92%; } .mini .msg .b { font-size:13px; }
+.mini .msg.has-card { max-width:100%; width:100%; }
+.mini .as-compose { padding:9px 11px 11px; }
+.mini .as-compose textarea { font:inherit; font-size:13px; pointer-events:none; overflow:hidden; }
+.mini-send.press { transform:scale(.9); }
+.mini .pc { flex-basis:132px; }
+.mini .pc-pic { height:76px; }
+.dots { display:inline-flex; gap:4px; padding:11px 13px; border-radius:14px; background:var(--bg); align-self:flex-start; }
+.dots i { width:6px; height:6px; border-radius:50%; background:var(--muted); animation:dot 1s infinite; }
+.dots i:nth-child(2) { animation-delay:.15s; } .dots i:nth-child(3) { animation-delay:.3s; }
+@keyframes dot { 50% { opacity:.3; } }
+.msg-in { animation:msg-in .35s ease both; }
+@keyframes msg-in { from { opacity:0; transform:translateY(6px); } }
+
+/* phones and narrow screens: one feature under the other */
+@media (max-width: 980px) {
+  .board { grid-template-columns:minmax(0, 1fr); }
+  .split { display:none; }
+  .feat + .feat { border-top:2px dashed rgba(242,239,230,.18); }
+}
+@media (max-width: 600px) {
+  .board { border-radius:22px; }
+  .feat { padding:24px 18px 26px; gap:12px; }
+  .feat-icon { width:84px; height:70px; }
+  .feat-words { font-size:27px; }
+  .feat-ex { padding:8px; }
+  .mini-log { min-height:0; }
+  .mini .pc { flex-basis:118px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chalk * { stroke-dashoffset:0 !important; transition:none !important; }
+  .feat-words, .feat-ex, .try { opacity:1 !important; transform:none !important; transition:none !important; }
+  .msg-in, .dots i { animation:none; }
+}

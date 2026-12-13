@@ -1,0 +1,15 @@
+{% comment %} A compact copy of the CHEE panel for the landing page demos (landing.js fills it). It looks like the real one but
+   sends nothing: visitors type their own questions in the real panel ("Ask CHEE your own question"). {% endcomment %}
+<div class="mini" role="group" aria-label="CHEE demo conversation">
+  <div class="as-head">
+    <span class="as-avatar">{% include "store/_mascot.html" %}</span>
+    <div><b>CHEE</b><small><i></i>your shopping sidekick</small></div>
+  </div>
+  <div class="mini-log" aria-live="polite"></div>
+  <div class="as-compose" aria-hidden="true">
+    <form onsubmit="return false">
+      <textarea rows="1" wrap="off" readonly tabindex="-1" placeholder="Describe what you need…"></textarea>
+      <button class="mini-send" type="button" tabindex="-1" aria-label="Send"><svg class="i" viewBox="0 0 24 24"><path d="M4 12 20 4l-6 16-3-7z"/></svg></button>
+    </form>
+  </div>
+</div>

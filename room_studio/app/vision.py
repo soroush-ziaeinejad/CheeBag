@@ -1,7 +1,7 @@
 """The Claude parts of Room studio: looking at the room photo, and answering questions about it.
 
 1. describe_room(): Claude looks at the photo once and fills in a fixed form (room type, style,
-   colours, free spots). Forcing a tool call gives clean JSON instead of free text.
+   colours, free spots, the furniture it sees and what's missing). Forcing a tool call gives clean JSON instead of free text.
 2. ask(): a small tool loop, like the agent's. Claude sees the photo and the conversation, searches
    for products, and calls recommend_products to show product cards. Only items that really exist
    (in our catalogue, or in a recent shop search) are shown, so Claude can't invent items.
@@ -25,6 +25,17 @@ MODEL = os.environ.get("CLAUDE_MODEL", "claude-haiku-5-5")
 MAX_ROUNDS = 5
 client = anthropic.Anthropic(timeout=45, max_retries=2)
 
+# the catalogue's categories (data/products_clean.csv): a missing item names one, so "Find one" lists real products
+STORE_CATEGORIES = [
+    "Sofas & Couches", "Accent Chairs", "Coffee & Side Tables", "Dining Tables & Chairs", "Beds & Bed Frames",
+    "Nightstands", "Dressers", "Desks", "Bookcases & Shelves", "TV Stands", "Televisions", "Area Rugs", "Lamps",
+    "Wall Art", "Mirrors", "Artificial Plants", "Home Décor Accents", "Decorative Pillows, Inserts & Covers",
+    "Photo Albums, Frames & Accessories", "Storage & Organization", "Clothing & Closet Storage", "Household Fans",
+    "Air Conditioners", "Vacuums", "Small Appliances", "Coffee, Tea & Espresso", "Kitchen Utensils & Gadgets",
+    "Dining & Entertaining", "Kitchen & Table Linens", "Bakeware", "Wine Accessories", "Bathroom Accessories",
+    "Bath Rugs", "Sheets & Pillowcases", "Bed Pillows & Positioners", "Laundry Storage & Organization",
+]
+
 ROOM_FORM = {
     "name": "describe_room",
     "description": "Record what you see in the customer's room photo.",
@@ -43,8 +54,20 @@ ROOM_FORM = {
             "free_spots": {"type": "array", "maxItems": 4, "items": {"type": "string"},
                            "description": "places where a new item could go, e.g. 'the empty counter left of the sink'"},
             "summary": {"type": "string", "description": "one friendly sentence about the room"},
+            "items": {"type": "array", "maxItems": 12, "items": {"type": "string"},
+                      "description": "the furniture and decor you can clearly see, as short names with one detail, e.g. "
+                                     "'grey fabric sofa', 'round oak coffee table'. Only what is visible; don't guess"},
+            "missing": {"type": "array", "maxItems": 4, "description": "furniture or decor this room lacks that would make it "
+                        "more complete or comfortable, and that suits its style, colours and free space. Nothing already "
+                        "in items. Empty if is_room is false",
+                        "items": {"type": "object", "properties": {
+                            "item": {"type": "string", "description": "a short shopping name, e.g. 'floor lamp'"},
+                            "category": {"type": "string", "enum": STORE_CATEGORIES + ["other"],
+                                         "description": "the store category it belongs to, or 'other' if none fits"},
+                            "reason": {"type": "string", "description": "one sentence on why it suits this room"}},
+                                  "required": ["item", "category", "reason"]}},
         },
-        "required": ["is_room", "room_type", "style", "colours", "free_spots", "summary"],
+        "required": ["is_room", "room_type", "style", "colours", "free_spots", "summary", "items", "missing"],
     },
 }
 
@@ -68,7 +91,7 @@ def tools_for(source, planning=False):
                                  "price (CAD), rating and stock.",
                   "input_schema": {"type": "object", "properties": {
                       "query": {"type": "string", "description": "words to match in the product name or brand, e.g. 'kettle'"},
-                      "category": {"type": "string", "description": "a category name, e.g. 'Coffee, Tea & Espresso'"},
+                      "category": {"type": "string", "description": "one of: " + "; ".join(STORE_CATEGORIES)},
                       "max_price": {"type": "number", "description": "maximum price in CAD"}}}}
     details = {"name": "get_product", "description": "Details of one product or listing.",
                "input_schema": {"type": "object", "properties": {"product_id": ITEM_ID}, "required": ["product_id"]}}
@@ -109,9 +132,11 @@ Rules:
 - Product previews in the room are made by an image model and are only an impression, not exact sizes."""
 
 PLAN_TASK = """Put together the best set of products {where} for this room, with a total of at most ${budget} CAD\
-{wishes}. Up to {max_items} different products, one of each. Pick items that suit the room's style, colours and \
-free spots and work well together, and use the budget sensibly; don't add items just to spend it. Search, then call \
-propose_set. When the set is accepted, reply with two or three short sentences on why it works."""
+{wishes}. Up to {max_items} different products, one of each. The customer wants to use most of the budget: aim for \
+a total between ${low} and ${budget}. Start with the pieces the room is missing, and choose bigger or better pieces \
+over cheap fillers. Pick items that suit the room's style, colours and free spots and work well together. Search \
+(by category where you can), then call propose_set. When the set is accepted, reply with two or three short \
+sentences on why it works."""
 
 
 def _photo_block(jpeg_bytes):
@@ -129,14 +154,15 @@ def _system(analysis, source, selected=()):
 
 def describe_room(jpeg_bytes):
     response = client.messages.create(
-        model=MODEL, max_tokens=600, tools=[ROOM_FORM], tool_choice={"type": "tool", "name": "describe_room"},
+        model=MODEL, max_tokens=1200, tools=[ROOM_FORM], tool_choice={"type": "tool", "name": "describe_room"},
         messages=[{"role": "user", "content": [_photo_block(jpeg_bytes), {"type": "text", "text":
                    "Describe this room for a home store assistant. If it isn't a photo of a room, "
                    "set is_room to false and room_type to 'not a room', and explain in the summary."}]}])
     form = next(b.input for b in response.content if b.type == "tool_use")
     return {"is_room": form.get("is_room") is not False, "room_type": form.get("room_type", ""), "style": form.get("style", ""),
             "colours": form.get("colours", [])[:5], "free_spots": form.get("free_spots", [])[:4],
-            "summary": form.get("summary", "")}
+            "summary": form.get("summary", ""), "items": [str(i) for i in form.get("items", [])][:12],
+            "missing": [m for m in form.get("missing", []) if isinstance(m, dict) and m.get("item")][:4]}
 
 
 def _card(it, reason):
@@ -216,8 +242,9 @@ def ask(jpeg_bytes, analysis, messages, selected=(), source="store", spend=lambd
     return {"reply": reply or "Here are some ideas.", "products": cards, "tool_calls": tool_calls}
 
 
-def _check_set(args, budget, max_items):
-    """Check a proposed set against the real prices. Returns (result for Claude, is_error, accepted cards or None)."""
+def _check_set(args, budget, max_items, low=None):
+    """Check a proposed set against the real prices. Returns (result for Claude, is_error, cards or None).
+    A set under `low` is sent back once with its cards, so it can still be used if nothing fuller is found."""
     cards = []
     missing = _pick(args, cards)
     total = sum(Decimal(c["price"]) for c in cards)
@@ -227,6 +254,10 @@ def _check_set(args, budget, max_items):
         return {"error": f"Propose between 1 and {max_items} different products."}, True, None
     if total > budget:
         return {"error": f"The total is ${total} CAD, over the ${budget} budget. Remove or swap items."}, True, None
+    if low is not None and total < low:
+        return {"error": f"The total is ${total} CAD, well under the ${budget} budget. The customer wants to use most "
+                         f"of it: aim for ${low} to ${budget}. Swap in bigger or better pieces or add items, then propose "
+                         f"again. If nothing more suits the room, propose this set again."}, True, cards
     return {"accepted": True, "total": str(total), "budget": str(budget)}, False, cards
 
 
@@ -234,22 +265,27 @@ def plan(jpeg_bytes, analysis, budget, wishes, max_items, source="store", spend=
     """Propose a set of products for the room within the budget. Returns reply, items and the real total."""
     budget = Decimal(str(budget)).quantize(Decimal("0.01"))
     where = "from CheeBag's catalogue" if source == "store" else "from these online shops: " + ", ".join(shops.SHOPS)
-    task = PLAN_TASK.format(where=where, budget=budget, max_items=max_items,
+    low = (budget * Decimal("0.85")).quantize(Decimal("1"))       # "near the budget": at least 85% of it
+    task = PLAN_TASK.format(where=where, budget=budget, low=low, max_items=max_items,
                             wishes=f", with this wish: {wishes}" if wishes else "")
     conversation = [{"role": "user", "content": [_photo_block(jpeg_bytes), {"type": "text", "text": task}]}]
-    accepted = []
+    accepted, too_cheap = [], None
 
     def on_tool(name, args):
-        nonlocal accepted
+        nonlocal accepted, too_cheap
         if name == "propose_set":
-            result, is_error, cards = _check_set(args, budget, max_items)
-            accepted = cards or accepted
+            result, is_error, cards = _check_set(args, budget, max_items, None if too_cheap else low)
+            if is_error and cards:      # valid but well under the budget: asked once for a fuller set
+                too_cheap = cards
+            elif cards:
+                accepted = cards
             return result, is_error
         return _run_tool(name, args, [], source, spend)
 
     # a couple of extra rounds in case a set has to be fixed
     reply, tool_calls = _loop(conversation, _system(analysis, source), tools_for(source, planning=True),
                               on_tool, MAX_ROUNDS + 2)
+    accepted = accepted or too_cheap or []
     return {"reply": reply or ("Here's a set that suits your room." if accepted else
                                "Sorry, I couldn't put a set together for that budget. Try a different amount."),
             "items": accepted, "total": str(sum(Decimal(c["price"]) for c in accepted)), "budget": str(budget),

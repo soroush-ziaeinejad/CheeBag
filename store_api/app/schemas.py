@@ -20,6 +20,7 @@ class ProductOut(Schema):
     rating: Decimal | None
     rating_count: int | None
     stock_quantity: int
+    seller_id: int
 
 
 class ProductDetailOut(ProductOut):
@@ -36,6 +37,7 @@ class ProductBrief(Schema):
     id: int
     name: str
     image_url: str | None
+    seller_id: int
 
 
 class OrderItemOut(Schema):

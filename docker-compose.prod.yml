@@ -84,6 +84,8 @@ services:
         required: false   # the service still starts without it; /chat then returns 502
     depends_on:
       - store-api
+    volumes:
+      - ./data/policies:/policies:ro
 
   room-studio:
     build: ./room_studio

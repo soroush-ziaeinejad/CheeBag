@@ -62,7 +62,28 @@ def home(request):
         "tab": tab,
         "tabs": PICK_TABS,
         "categories": categories,
+        "demo": landing_demo(products),
     })
+
+
+# The "Ask CHEE" demo on the landing page: real catalogue products, picked by the same rule the demo's conversation
+# states, so its prices and widths are always the catalogue's. The "Manage an order" demo uses one real product
+# in a local sample order (landing.js never calls the store with it).
+DEMO_ASK = {"words": "velvet", "category": "Accent Chairs", "budget": 200, "corner_in": 26}
+DEMO_ORDER_PRODUCT = 199   # Simple Designs Etagere Floor Lamp
+
+
+def landing_demo(products):
+    chairs = (products.filter(category=DEMO_ASK["category"], name__icontains=DEMO_ASK["words"],
+                              price__lt=DEMO_ASK["budget"], stock_quantity__gt=0).order_by("price"))
+    cards = []
+    for p in chairs[:6]:
+        width_in = round(float(p.width_cm) / 2.54, 1) if p.width_cm else None
+        cards.append({"id": p.pk, "name": p.name, "price": str(p.price), "image_url": p.image_url, "rating": float(p.rating or 0),
+                      "in_stock": True, "width_in": width_in, "fits": width_in is not None and width_in <= DEMO_ASK["corner_in"]})
+    lamp = products.filter(pk=DEMO_ORDER_PRODUCT).first()
+    return {"ask": {**DEMO_ASK, "cards": cards},
+            "order": lamp and {"name": lamp.name, "price": str(lamp.price), "image_url": lamp.image_url}}
 
 
 def product_list(request):

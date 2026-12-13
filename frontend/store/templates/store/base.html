@@ -6,7 +6,7 @@
 <script>try { if (localStorage.getItem("cheebag-chat-hidden") !== "0") document.documentElement.classList.add("as-collapsed"); } catch (e) {}</script>  <!-- CHEE panel hidden unless opened before (panel.js) -->
 <title>{% block title %}Shop{% endblock %} · CheeBag</title>
 <meta name="description" content="CheeBag: a demo home store with CHEE, an AI shopping assistant that finds products and answers questions about your orders.">
-<meta name="theme-color" content="#2b1d2a">
+<meta name="theme-color" content="#0f1412">
 <meta property="og:title" content="CheeBag · Just ask CHEE">
 <meta property="og:description" content="Thoughtful home finds, and CHEE, an AI assistant that knows the store and your orders.">
 <link rel="icon" type="image/svg+xml" href="{% static 'store/img/cheebag-mark.svg' %}">
@@ -30,6 +30,12 @@ nav { display:flex; gap:2px; }
 nav > a, nav .drop > a { display:flex; align-items:center; gap:4px; padding:21px 12px; text-decoration:none; color:var(--muted); font-weight:550; border-bottom:2px solid transparent; white-space:nowrap; }
 nav a.active { color:var(--ink); border-bottom-color:var(--accent); }
 nav a:hover { color:var(--ink); }
+nav a.nav-studio { align-self:center; margin-left:6px; padding:8px 14px; border:0; border-radius:999px; background:var(--saffron); color:var(--ink); font-weight:700; box-shadow:0 2px 0 rgba(43,29,42,.15); }
+nav a.nav-studio:hover { background:#efb84a; }
+/* the Room Studio icon (a sofa with a sparkle), in the header button and the CHEE panel card */
+.rs-ico { width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+nav a.nav-studio { gap:7px; padding-left:11px; }
+nav a.nav-studio .new { font-size:9.5px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; background:var(--ink); color:#fff; border-radius:999px; padding:1px 6px; }
 nav .drop { position:relative; }
 nav .drop svg.i { width:14px; height:14px; }
 nav .menu { display:none; position:absolute; top:100%; left:0; min-width:250px; background:#fff; border:1px solid var(--line); border-radius:12px; padding:8px; box-shadow:0 12px 30px rgba(43,29,42,.1); }
@@ -49,7 +55,7 @@ nav .menu a span { color:var(--muted); }
 .pm-text { display:flex; flex-direction:column; line-height:1.15; white-space:nowrap; }
 .pm-text small { font-size:10.5px; color:var(--muted); letter-spacing:.02em; }
 .pm-text b { font-size:13.5px; font-weight:650; }
-.avatar { width:36px; height:36px; flex:none; border-radius:50%; background:var(--accent-soft); color:var(--accent); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; }
+.avatar { width:36px; height:36px; flex:none; border-radius:50%; background:var(--accent-soft); color:var(--ink); display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; }
 .avatar svg.i { width:18px; height:18px; }
 .avatar.sm { width:32px; height:32px; font-size:12px; }
 .account .panel { position:absolute; right:0; top:calc(100% + 8px); width:330px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:16px; box-shadow:0 16px 40px rgba(43,29,42,.14); font-size:13px; color:var(--muted); z-index:40; }
@@ -64,7 +70,7 @@ nav .menu a span { color:var(--muted); }
 .persona .who small { font-size:11.5px; color:var(--muted); }
 .persona-all { margin-top:12px; display:grid; gap:4px; font-size:12px; }
 .persona-all select { width:100%; }
-.link-btn { background:none; border:0; padding:0; min-height:0; color:var(--accent); font-weight:600; text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
+.link-btn { background:none; border:0; padding:0; min-height:0; color:var(--ink); font-weight:600; text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
 .link-btn:hover { box-shadow:none; }
 .panel .signout { margin-top:12px; padding-top:12px; border-top:1px solid var(--line); }
 
@@ -86,7 +92,7 @@ h2 { font-size:17px; margin:0 0 12px; }
 .chip.delivered, .chip.paid { background:#e5f4e5; color:#2e7d32; }
 .chip.cancelled, .chip.refunded { background:#fbe3e3; color:#b42318; }
 .chip.delayed { background:#fde6d4; color:#9a3412; }
-.chip.soon { background:var(--accent-soft); color:var(--accent); text-transform:none; }
+.chip.soon { background:var(--accent-soft); color:var(--ink); text-transform:none; }
 footer { color:var(--muted); font-size:13px; padding:22px 0; border-top:1px solid var(--line); }
 
 /* ---------- CHEE chat drawer ---------- */
@@ -104,7 +110,7 @@ body.as-open .assistant { transform:none; }
 .as-head small { color:#e6dce2; font-size:12px; display:flex; align-items:center; gap:6px; }
 .as-head small i { width:7px; height:7px; border-radius:50%; background:#4ade80; display:inline-block; }
 .as-head .x { margin-left:auto; display:flex; gap:4px; }
-.as-head .x button { background:transparent; color:#e6dce2; padding:6px 8px; font-weight:500; font-size:13px; }
+.as-head .x button { white-space:nowrap; background:transparent; color:#e6dce2; padding:6px 8px; font-weight:500; font-size:13px; }
 .as-head .x button:hover { color:#fff; background:rgba(255,255,255,.08); }
 .as-context { padding:9px 16px; font-size:12.5px; color:var(--muted); background:var(--warm); border-bottom:1px solid var(--line); }
 .as-context b { color:var(--ink); }
@@ -139,7 +145,7 @@ body.as-open .assistant { transform:none; }
 .msg.event.ok { color:#2e7d32; }
 .as-label { font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
 .as-suggest { display:flex; flex-direction:column; gap:8px; margin-top:8px; text-align:left; }
-.as-suggest button { justify-content:flex-start; background:#fff; color:var(--ink); border:1px solid var(--line); font-weight:500; font-size:13.5px; padding:10px 12px; }
+.as-suggest button { justify-content:flex-start; text-align:left; background:#fff; color:var(--ink); border:1px solid var(--line); font-weight:500; font-size:13.5px; padding:10px 12px; }
 .as-suggest button:hover { border-color:var(--accent); }
 .msg { display:flex; flex-direction:column; max-width:88%; }
 .msg.user { align-self:flex-end; }
@@ -204,6 +210,19 @@ body.as-open .assistant { transform:none; }
   .account .panel { position:fixed; left:12px; right:12px; top:auto; bottom:12px; width:auto; max-height:80vh; overflow-y:auto; }
   .as-launch { padding:6px; right:14px; bottom:14px; }
   .as-launch .lbl { display:none; }
+  header nav > a, header nav .drop > a { padding:8px 9px; }
+  header nav a.nav-studio { margin-left:2px; padding:7px 12px; }
+  nav a.nav-studio .new { display:none; }
+}
+@media (max-width: 480px) {
+  nav .nav-home { display:none; }       /* the logo goes home too: room for Room studio */
+  header nav > a, header nav .drop > a { padding:8px 6px; }
+  header nav a.nav-studio { padding:7px 10px; }
+  header nav a.nav-studio { gap:5px; padding-left:9px; }
+  nav a.nav-studio .rs-ico { width:17px; height:17px; }
+}
+@media (max-width: 360px) {
+  header nav > a, header nav .drop > a { padding:8px 4px; }
 }
 </style>
 <link rel="stylesheet" href="{% static 'store/cheebag.css' %}">
@@ -212,19 +231,20 @@ body.as-open .assistant { transform:none; }
 <style>
 {% block style %}{% endblock %}
 </style>
+<link rel="stylesheet" href="{% static 'store/theme_board.css' %}">   <!-- the chalkboard theme; remove this line for the cream theme -->
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to content</a>
-<div class="demo-banner"><span class="long">Portfolio demo by <a href=https://soroush-ziaeinejad.github.io/>Soroush Ziaeinejad</a>  · customers, orders and payments are simulated · products and reviews come from Amazon</span><span class="short">Portfolio demo · simulated customers and orders</span></div>
+<div class="demo-banner"><span class="long">Portfolio demo by <a href=https://soroush-ziaeinejad.github.io/>Soroush Ziaeinejad</a> · <a href=https://github.com/soroush-ziaeinejad/CheeBag>code on GitHub</a> · customers, orders and payments are simulated · products and reviews come from Amazon</span><span class="short">Portfolio demo · <a href=https://github.com/soroush-ziaeinejad/CheeBag>GitHub</a> · simulated orders</span></div>
 <header>
   <div class="wrap">
     <a class="brand" href="{% url 'home' %}">
       <img class="logo" src="{% static 'store/img/cheebag-logo.svg' %}" alt="" width="46" height="48">
-      <span>chee<b class="brand-bag">bag</b><small><bdi lang="fa" dir="rtl">چی؟</bdi> · just ask</small></span>
+      <span>chee<b class="brand-bag">bag</b><small>just ask</small></span>
     </a>
     {% with page=request.resolver_match.url_name %}
     <nav>
-      <a href="{% url 'home' %}" class="{% if page == 'home' %}active{% endif %}">Home</a>
+      <a href="{% url 'home' %}" class="nav-home{% if page == 'home' %} active{% endif %}">Home</a>
       <div class="drop">
         <a href="{% url 'product_list' %}" class="{% if 'product' in page %}active{% endif %}">Shop <svg class="i" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></a>
         <div class="menu">
@@ -234,6 +254,7 @@ body.as-open .assistant { transform:none; }
       </div>
       <a href="{% url 'order_list' %}" class="{% if 'order' in page %}active{% endif %}">Orders</a>
       <a href="{% url 'cart' %}" class="{% if 'cart' in page %}active{% endif %}">Cart{% if cart_count %} · {{ cart_count }}{% endif %}</a>
+      <a class="nav-studio" href="{% url 'studio_page' %}" target="cheebag-studio" data-open-studio><svg class="rs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 11V8.6C5.5 7.2 6.6 6 8 6h8c1.4 0 2.5 1.2 2.5 2.6V11"/><path d="M3 13.2a2 2 0 0 1 4 0V15h10v-1.8a2 2 0 0 1 4 0V18H3z"/><path d="M5 18v2M19 18v2"/><path d="M20.5 1.8v3.4M18.8 3.5h3.4" stroke-width="1.8"/></svg>Room Studio <span class="new">New</span></a>
     </nav>
     {% endwith %}
 
@@ -275,14 +296,14 @@ body.as-open .assistant { transform:none; }
   <span class="m-wrap">{% include "store/_mascot.html" %}</span><span class="lbl">Ask CHEE</span>
 </button>
 <div class="as-backdrop" data-close-assistant></div>
-<aside class="assistant" id="assistant" role="dialog" aria-label="CHEE, AI shopping assistant"
+<aside class="assistant" id="assistant" data-studio-url="{% url 'studio_page' %}" role="dialog" aria-label="CHEE, AI shopping assistant"
        data-customer="{{ current_customer.pk|default:'' }}" data-name="{{ current_customer.first_name|default:'' }}" data-url="{% url 'assistant_chat' %}"
        data-confirm-url="{% url 'assistant_confirm' %}" data-discard-url="{% url 'assistant_discard' %}">
   <div class="as-resize" data-resize-panel role="separator" aria-orientation="vertical" tabindex="0"
        aria-label="Resize the CHEE panel" title="Drag to resize · double-click to reset"></div>
   <div class="as-head">
     <span class="as-avatar">{% include "store/_mascot.html" %}</span>
-    <div><b>CHEE</b><small><i></i>AI shopping assistant</small></div>
+    <div><b>CHEE</b><small><i></i>your shopping sidekick</small></div>
     <div class="x">
       <button type="button" data-new-chat title="Start a new conversation">New chat</button>
       <button type="button" class="x-collapse" data-collapse-assistant aria-label="Hide CHEE" title="Hide CHEE">Hide
@@ -290,33 +311,34 @@ body.as-open .assistant { transform:none; }
       <button type="button" class="x-close" data-close-assistant aria-label="Close">✕</button>
     </div>
   </div>
-  <div class="as-tabs" role="tablist" aria-label="CHEE">
-    <button type="button" role="tab" aria-selected="true" data-as-tab="chat">Chat</button>
-    <button type="button" role="tab" aria-selected="false" data-as-tab="studio">Room studio <span class="new">New</span></button>
-  </div>
+  {# Room studio has its own page: this opens it in another tab, so the panel stays for talking to CHEE #}
+  <a class="as-studio" href="{% url 'studio_page' %}" target="cheebag-studio" data-open-studio>
+    <i aria-hidden="true"><svg class="rs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 11V8.6C5.5 7.2 6.6 6 8 6h8c1.4 0 2.5 1.2 2.5 2.6V11"/><path d="M3 13.2a2 2 0 0 1 4 0V15h10v-1.8a2 2 0 0 1 4 0V18H3z"/><path d="M5 18v2M19 18v2"/><path d="M20.5 1.8v3.4M18.8 3.5h3.4" stroke-width="1.8"/></svg></i>
+    <span><b>Room Studio <em class="new">New</em></b><small>Snap your room, I’ll furnish it</small></span>
+    <span class="go">Try it ↗</span></a>
   {% if current_customer %}
   <div class="as-context">
-    Asking as <b>{{ current_customer.first_name }} {{ current_customer.last_name }}</b>. CHEE sees only this customer's orders.
+    Shopping as <b>{{ current_customer.first_name }} {{ current_customer.last_name }}</b>. I only peek at their orders, nobody else’s.
     <button class="link-btn" type="button" data-switch-customer>Change</button>
   </div>
   {% endif %}
   <div class="as-log" aria-live="polite">
     {% if not current_customer %}
       <div class="as-gate">
-        <b>Who's shopping?</b>
-        <p>CHEE answers for one demo customer at a time. Pick one to start.</p>
+        <b>Who’s shopping today?</b>
+        <p>Pick a demo shopper and I’ll know their orders. No sign-up, no real money.</p>
         {% include "store/_personas.html" with where="chat" %}
       </div>
     {% endif %}
   </div>
   <div class="as-compose">
     <form data-chat-form>
-      <textarea rows="1" placeholder="Ask about products or your orders…" aria-label="Message" {% if not current_customer %}disabled{% endif %}></textarea>
+      <textarea rows="1" placeholder="Describe what you need…" aria-label="Message" {% if not current_customer %}disabled{% endif %}></textarea>
       <button type="submit" aria-label="Send" {% if not current_customer %}disabled{% endif %}><svg class="i" viewBox="0 0 24 24"><path d="M4 12 20 4l-6 16-3-7z"/></svg></button>
     </form>
-    <div class="as-note">AI can make mistakes. Cancelling always needs your click on Confirm.</div>
+    <div class="as-note">I can get things wrong. Nothing is ordered or cancelled until you click to confirm.</div>
   </div>
-  {% include "store/_studio.html" %}
+  {% block studio %}{% endblock %}
 </aside>
 
 <script src="{% static 'store/product_cards.js' %}"></script>
@@ -329,7 +351,7 @@ body.as-open .assistant { transform:none; }
   const sendBtn = form.querySelector("button");
   const customer = panel.dataset.customer;            // "" when no demo customer is chosen
   const storeKey = "cheebag-chat-" + customer;      // one conversation per customer, per browser tab
-  const SUGGESTIONS = ["Where is my latest order?", "Find me a kettle under $40", "Which of my orders are still on the way?", "Can I cancel an order?"];
+  const SUGGESTIONS = ["A cosy reading chair under $200", "A gift under $50 for a coffee lover", "Where’s my latest order?", "Can I still cancel an order?"];
   let history = [];
   let busy = false;
 
@@ -499,7 +521,7 @@ body.as-open .assistant { transform:none; }
   function renderEmpty() {
     const el = document.createElement("div");
     el.className = "as-empty";
-    el.innerHTML = '<span class="as-label">Try asking</span><div class="as-suggest"></div>';
+    el.innerHTML = '<span class="as-label">Need a spark? Tap one</span><div class="as-suggest"></div>';
     SUGGESTIONS.forEach((s) => {
       const b = document.createElement("button");
       b.type = "button"; b.textContent = s; b.dataset.ask = s;
@@ -512,7 +534,7 @@ body.as-open .assistant { transform:none; }
     log.querySelectorAll(".msg, .as-empty").forEach((n) => n.remove());
     if (!customer) return;  // the "Who's shopping?" picker is already on the page
     const name = panel.dataset.name;
-    addMessage("bot", `Hi ${name}! I'm **CHEE**. I can find products for you and answer questions about your orders.`);
+    addMessage("bot", `Hey ${name}! I'm **CHEE**. Tell me what you're after in your own words, like *something cosy for a small balcony*, and I'll dig it out. I can also track, order or cancel things for you.`);
     if (!history.length) return renderEmpty();
     history.forEach((m) => {
       if (m.event) return addEvent(m.content, m.ok);
