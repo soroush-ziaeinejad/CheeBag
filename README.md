@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/readme/banner.svg" alt="CheeBag: Your home, in the bag. Meet CHEE, an AI shopping assistant." width="100%">
+  <img src="assets/readme/banner-board.svg" alt="CheeBag: Your home, in the bag. Meet CHEE, an AI shopping assistant." width="100%">
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
 **CheeBag** is a full-stack demo store built around **CHEE**, a shopping assistant powered by Claude. CHEE doesn't just chat: it searches the live catalogue, looks up the signed-in customer's orders, and can cancel an order, but only after the customer presses a button that the model itself can never press.
 
 <p align="center">
-  <img src="assets/readme/cancel-demo.gif" alt="Asking CHEE to cancel an order, reviewing the confirmation card, and confirming" width="88%">
+  <img src="assets/readme/cancel-demo-board.gif" alt="Picking a demo shopper, asking CHEE to cancel the latest order, reviewing the confirmation card, and confirming" width="92%">
 </p>
 
 ## Meet CHEE
