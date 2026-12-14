@@ -1,0 +1,54 @@
+/* The CHEE panel: who is shopping, a start screen that shows what CHEE can do, and quick actions above the input
+   once a chat has started. Colours come from the theme's variables (theme_board.css). */
+
+/* who is shopping: one line, and "Change" opens the shopper list right in the panel */
+.as-context { display:flex; align-items:center; gap:10px; padding:10px 16px; }
+.as-context > span:nth-child(2) { flex:1; min-width:0; line-height:1.35; }
+.as-context small { display:block; font-size:11px; color:var(--muted); }
+.as-context .avatar.sm { flex:none; }
+.as-switch { padding:12px 16px; border-bottom:1px solid var(--line); background:var(--card); max-height:50vh; overflow-y:auto; }
+
+/* the start screen */
+.as-home { display:flex; flex-direction:column; gap:12px; color:var(--ink); font-size:13px; }
+.as-hello b { display:block; font-size:18px; line-height:1.25; letter-spacing:-.2px; color:var(--ink); }
+.as-hello span { display:block; margin-top:3px; color:var(--muted); font-size:12.5px; }
+
+.as-tiles { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+.as-tiles > :last-child:nth-child(odd) { grid-column:1 / -1; }   /* an odd last tile takes the whole row */
+.as-tile { display:grid; grid-template-columns:minmax(0, 1fr); align-content:start; gap:3px; min-height:0; padding:12px;
+  border-radius:14px; border:1px solid var(--line); background:var(--card); color:var(--ink); text-align:left; text-decoration:none;
+  font-weight:500; box-shadow:none; transition:border-color .15s, transform .15s, background .15s; }
+.as-tile:hover { border-color:var(--saffron, var(--accent)); background:var(--card-2, var(--card)); transform:translateY(-1px); box-shadow:none; }
+.as-tile .i { width:32px; height:32px; padding:6px; margin-bottom:4px; box-sizing:border-box; border-radius:10px;
+  background:rgba(127,211,201,.14); color:var(--turq, var(--primary)); stroke:currentColor; fill:none; stroke-width:1.8; }
+.as-tile b { font-size:13.5px; color:var(--ink); }
+.as-tile small { font-size:11.5px; line-height:1.35; color:var(--muted); }
+.as-tile .new, .as-q .new { display:inline-block; vertical-align:2px; margin-left:3px; padding:1px 6px; border-radius:999px; font-size:9.5px;
+  font-style:normal; font-weight:800; letter-spacing:.04em; text-transform:uppercase; background:var(--saffron, var(--accent)); color:var(--board-ink, #fff); }
+
+/* Room Studio: the main feature, one wide saffron card */
+.as-tile-studio { grid-template-columns:40px minmax(0, 1fr) auto; grid-template-rows:auto auto; column-gap:12px; align-items:center;
+  border-color:rgba(243,195,91,.45); background:linear-gradient(135deg, rgba(243,195,91,.2), rgba(243,195,91,.06)); }
+.as-tile-studio .i { grid-row:1 / span 2; width:40px; height:40px; padding:8px; margin:0; background:var(--saffron, var(--accent)); color:var(--board-ink, #fff); }
+.as-tile-studio .go { grid-column:3; grid-row:1 / span 2; padding:6px 12px; border-radius:999px; font-size:12px; font-weight:700;
+  background:var(--saffron, var(--accent)); color:var(--board-ink, #fff); white-space:nowrap; }
+.as-tile-studio:hover { background:linear-gradient(135deg, rgba(243,195,91,.28), rgba(243,195,91,.1)); }
+
+/* before a shopper is picked: what CHEE will be able to do */
+.as-can-h { margin-top:16px; font-size:12px !important; color:var(--muted) !important; text-transform:uppercase; letter-spacing:.08em; }
+.as-can { list-style:none; margin:6px 0 12px; padding:0; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:6px 12px; }
+.as-can li { display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--ink-2); }
+.as-can .i { width:18px; height:18px; flex:none; stroke:var(--turq, var(--primary)); fill:none; stroke-width:1.8; }
+
+/* quick actions above the input, once a chat has started */
+.as-quick[hidden] { display:none; }
+.as-quick { display:flex; flex-wrap:wrap; gap:6px; padding:0 0 10px; }
+.as-quick::-webkit-scrollbar { display:none; }
+.as-compose .as-q { flex:none; display:inline-flex; align-items:center; gap:5px; min-height:30px; padding:4px 10px 4px 8px; border-radius:999px;
+  border:1px solid var(--line-2, var(--line)); background:transparent; color:var(--ink-2); font-size:12px; font-weight:600; text-decoration:none; box-shadow:none; }
+.as-compose .as-q:hover { border-color:var(--turq, var(--primary)); color:var(--ink); background:transparent; box-shadow:none; }
+.as-compose .as-q .i { width:15px; height:15px; stroke:currentColor; fill:none; stroke-width:2; }
+.as-compose .as-q-studio { border-color:rgba(243,195,91,.55); color:var(--saffron, var(--accent)); }
+.as-compose .as-q-studio:hover { border-color:var(--saffron, var(--accent)); color:var(--saffron, var(--accent)); }
+
+@media (prefers-reduced-motion: reduce) { .as-tile { transition:none; } .as-tile:hover { transform:none; } }

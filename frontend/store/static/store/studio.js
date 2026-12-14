@@ -156,23 +156,40 @@
   function drawAnalysis() {
     const a = state.analysis, box = $("[data-st-analysis]");
     if (!a) return;
-    const head = node("div", "st-tags");
+    // the heading, with the room type and style as tags
+    const top = node("div", "st-read-top"), head = node("div", "st-tags");
     [a.room_type, a.style].filter(Boolean).forEach((t) => head.append(node("span", "st-tag", t)));
-    const swatches = node("div", "st-swatches");
-    (a.colours || []).forEach((c) => {
-      const s = node("span", "st-swatch"); s.title = c.name;
-      if (/^#[0-9a-f]{6}$/i.test(c.hex)) s.style.background = c.hex;
-      swatches.append(s);
-    });
-    const parts = [node("b", "st-h", "What CHEE sees"), head, swatches, node("p", null, a.summary)];
+    top.append(node("b", "st-h", "CHEE's read of your room"), head);
+    const parts = [top];
+
+    // the room's colours as a palette strip, each with its name and hex code
+    const colours = (a.colours || []).filter((c) => c && /^#[0-9a-f]{6}$/i.test(c.hex));
+    if (colours.length) {
+      const palette = node("div", "st-palette"); palette.setAttribute("aria-label", "The room's colours");
+      colours.forEach((c) => {
+        const col = node("div", "st-pal"), chip = node("span", "st-pal-chip");
+        chip.style.background = c.hex;
+        col.append(chip, node("span", "st-pal-name", c.name || ""), node("span", "st-pal-hex", c.hex.toUpperCase()));
+        palette.append(col);
+      });
+      parts.push(palette);
+    }
+    if (a.summary) parts.push(node("p", "st-read-summary", a.summary));
+
+    // what's already in the room, as tags, and the free spots, as a short list
+    if ((a.items || []).length) {
+      const tags = node("div", "st-have"); a.items.forEach((i) => tags.append(node("span", null, i)));
+      parts.push(node("span", "st-read-label", "Already there"), tags);
+    }
     if ((a.free_spots || []).length) {
-      const ul = node("ul", "st-spots"); a.free_spots.forEach((s) => ul.append(node("li", null, s))); parts.push(ul);
+      const ul = node("ul", "st-spots"); a.free_spots.forEach((f) => ul.append(node("li", null, f)));
+      parts.push(node("span", "st-read-label", "Free spots"), ul);
     }
-    if ((a.items || []).length) {         // the furniture CHEE sees in the photo
-      const have = node("div", "st-have"); a.items.forEach((i) => have.append(node("span", null, i)));
-      parts.push(node("b", "st-h2", "In your room"), have);
-    }
-    if ((a.missing || []).length) {       // what's missing, with a reason; "Find one" lists real products for it
+    box.replaceChildren(...parts);
+
+    // CHEE's ideas: what's missing, with a reason; "Find one" lists real products for it
+    const ideas = $("[data-st-ideas]");
+    if ((a.missing || []).length) {
       const ul = node("ul", "st-missing");
       a.missing.forEach((m) => {
         const li = node("li"), row = node("div", "st-miss"), text = node("div");
@@ -181,9 +198,10 @@
         find.addEventListener("click", () => findMissing(m, li, find));
         row.append(text, find); li.append(row); ul.append(li);
       });
-      parts.push(node("b", "st-h2", "What's missing"), ul);
+      ideas.replaceChildren(ul);
+    } else {
+      ideas.replaceChildren(node("p", "st-small", "CHEE has no ideas for this photo yet. Try Search or Fit a budget."));
     }
-    box.replaceChildren(...parts);
     $("[data-st-plan] button").disabled = notRoom();
     if (notRoom()) warnNotRoom();
   }
@@ -295,7 +313,12 @@
   function add(p) {
     if (has(p.id)) return;
     if (state.items.length >= MAX_ITEMS) return banner("warn", `You can place up to ${MAX_ITEMS} products in one preview. Remove one to add another.`);
-    state.items.push(slim(p)); save(); drawSelected();
+    state.items.push(slim(p)); save(); drawSelected(); bump();
+  }
+  // a short glow on "Your picks", so an added product is noticed without moving the page
+  function bump() {
+    const tray = $("[data-st-tray]");
+    tray.classList.remove("bump"); void tray.offsetWidth; tray.classList.add("bump");
   }
   function remove(id) {
     state.items = state.items.filter((i) => String(i.id) !== String(id)); save(); drawSelected();
@@ -304,18 +327,22 @@
   function drawSelected() {
     const box = $("[data-st-selected]"), go = $("[data-st-render]"), n = state.items.length;
     box.replaceChildren(...state.items.map((i) => {
-      const row = node("div", "st-pick");
-      const img = node("img"); img.src = i.image_url || ""; img.alt = "";
+      const thumb = node("div", "st-thumb");
+      thumb.title = `${storeLabel(i) ? storeLabel(i) + " · " : ""}${i.name} · $${i.price}`;
+      const img = node("img"); img.src = i.image_url || ""; img.alt = i.name;
       const x = node("button", "st-x", "×"); x.type = "button"; x.setAttribute("aria-label", `Remove ${i.name}`);
       x.addEventListener("click", () => remove(i.id));
-      const name = node("span", "st-name", i.name);
-      if (storeLabel(i)) name.prepend(node("em", "st-store", storeLabel(i)));
-      row.append(img, name, node("span", "st-price", `$${i.price}`), x);
-      return row;
+      thumb.append(img, x);
+      return thumb;
     }));
-    if (n) box.append(node("div", "st-total", `${n} of ${MAX_ITEMS} · total ${money(total(state.items))} CAD`));
     box.hidden = !n;
+    $("[data-st-tray-empty]").hidden = !!n;
+    $("[data-st-count]").textContent = n ? `${n} of ${MAX_ITEMS} · total ${money(total(state.items))} CAD` : `up to ${MAX_ITEMS} in one preview`;
     studio.querySelectorAll(".st-item").forEach((b) => b.classList.toggle("on", has(b.dataset.id)));
+    studio.querySelectorAll("[data-add-id]").forEach((b) => {
+      const on = has(b.dataset.addId);
+      b.classList.toggle("on", on); b.textContent = on ? "✓ Added" : "Add to my room";
+    });
     if (!busy) go.textContent = n > 1 ? `Show these ${n} in my room` : "Show it in my room";
     go.disabled = busy || !n || !state.room || notRoom();
     $("[data-st-left]").textContent = state.left == null ? "" : `${state.left} preview${state.left === 1 ? "" : "s"} left today`;
@@ -427,7 +454,7 @@
       select.append(g);
     };
     const sold = (info.sold || "").slice(0, 30);
-    group("Available", [["", sold ? `${sold} (as sold)` : "Original colour (as sold)"]]);
+    group("Available", [["", sold ? `${sold} (as sold)` : "Original (as sold)"]]);
     const picks = (info.colours || []).filter((c) => COLOURS.includes(c));
     if (picks.length) group("AI preview · suits your room", picks.map((c) => [c, `${cap(c)} ✦`]));
     group("AI preview · other colours", COLOURS.filter((c) => !picks.includes(c)).map((c) => [c, cap(c)]));
@@ -537,19 +564,23 @@
     if (card.hidden) return;
     const night = nightOn();
     $("[data-st-adjust-help]").textContent = night ? "This is the night view. Switch to Day to make changes."
-      : "Click a dot on the picture to change that item's colour or remove it, or drag the dot to move it. Then update the preview.";
+      : "Drag a dot on the picture to move an item. Change colours or remove items here, then update.";
     $("[data-st-adjust-items]").replaceChildren(...(night ? [] : render.items.map((item, i) => {
       const e = render.edits[item.id] || {}, info = render.info?.[item.id] || {};
+      // one compact line per item: number, photo, name (and what will change), colour, remove
       const row = node("div", "st-adj" + (selected === item.id ? " on" : "") + (e.remove ? " removing" : ""));
       const img = node("img"); img.src = item.image_url || ""; img.alt = "";
-      const name = node("button", "st-adj-name"); name.type = "button";
-      name.append(node("span", "st-chip-n", String(i + 1)), node("span", "st-name", item.name));
-      name.addEventListener("click", () => { selected = selected === item.id ? null : item.id; drawPins(); drawAdjust(); });
-      const tags = [e.moved && "moved", (e.colour || null) !== (e.shown || null) && "new colour", e.remove && "will be removed",
+      const name = node("button", "st-adj-name"); name.type = "button"; name.title = item.name;   // the name shows on hover
+      name.setAttribute("aria-label", `${i + 1}. ${item.name}`);
+      const tags = [e.moved && "moved", (e.colour || null) !== (e.shown || null) && "new colour", e.remove && "removed",
                     info.ok === false && "doesn't match"].filter(Boolean);
-      const controls = node("div", "st-adj-controls");
-      controls.append(colourSelect(render, item), removeButton(render, item));
-      row.append(img, name, controls, node("span", "st-moved", tags.join(" · ")));
+      name.append(node("span", "st-chip-n", String(i + 1)), img);
+      name.addEventListener("click", () => { selected = selected === item.id ? null : item.id; drawPins(); drawAdjust(); });
+      const x = node("button", "st-adj-x", e.remove ? "↶" : "×"); x.type = "button";
+      x.title = e.remove ? "Undo remove" : "Remove from the preview"; x.setAttribute("aria-label", `${x.title}: ${item.name}`);
+      x.addEventListener("click", () => setEdit(render, item, { remove: !e.remove }));
+      row.append(name, colourSelect(render, item), x);
+      if (tags.length) row.append(node("span", "st-moved", tags.join(" · ")));
       return row;
     })));
     $("[data-st-note]").hidden = night;
@@ -638,8 +669,7 @@
       use.addEventListener("click", () => { state.items = plan.items.slice(0, MAX_ITEMS).map(slim); save(); drawSelected(); preview(); });
       const pick = node("button", "ghost", "Use as my selection"); pick.type = "button";
       pick.addEventListener("click", () => {
-        state.items = plan.items.slice(0, MAX_ITEMS).map(slim); save(); drawSelected();
-        $("[data-st-render]").scrollIntoView({ behavior: "smooth", block: "center" });
+        state.items = plan.items.slice(0, MAX_ITEMS).map(slim); save(); drawSelected(); bump();
       });
       act.append(use, pick); parts.push(act);
     }
@@ -657,8 +687,9 @@
     card.append(img, text);
     if (withActions) {
       const actions = node("div", "st-pact");
-      const addIt = node("button", null, "Add to my room"); addIt.type = "button";
-      addIt.addEventListener("click", () => { add(p); $("[data-st-render]").scrollIntoView({ behavior: "smooth", block: "center" }); });
+      const addIt = node("button", "st-addit", has(p.id) ? "✓ Added" : "Add to my room"); addIt.type = "button";
+      addIt.dataset.addId = p.id; addIt.classList.toggle("on", has(p.id));
+      addIt.addEventListener("click", () => (has(p.id) ? remove(p.id) : add(p)));
       const view = node("a", null, storeLabel(p) ? `View at ${storeLabel(p)} ↗` : "View");
       view.href = slim(p).link;
       if (storeLabel(p)) { view.target = "_blank"; view.rel = "noopener noreferrer"; }   // another site: new tab
@@ -699,6 +730,17 @@
     busy = false;
   }
 
+  // ---------- tabs ----------
+  function showTab(tab) {
+    state.tab = tab; save();
+    studio.querySelectorAll("[data-st-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.stTab === tab)));
+    studio.querySelectorAll("[data-st-panel]").forEach((p) => { p.hidden = p.dataset.stPanel !== tab; });
+  }
+  studio.querySelectorAll("[data-st-tab]").forEach((b) => b.addEventListener("click", () => {
+    showTab(b.dataset.stTab);
+    if (b.dataset.stTab === "pick") $("[data-st-search]").focus({ preventScroll: true });
+  }));
+
   // ---------- drawing the whole tab ----------
   function draw() {
     const hasRoom = !!state.room;
@@ -712,6 +754,7 @@
       drawPhoto(); drawAnalysis(); drawPlan();
       $("[data-st-log]").replaceChildren(); state.chat.forEach(drawMessage);
       showSource();
+      showTab(["ideas", "pick", "plan", "ask"].includes(state.tab) ? state.tab : "ideas");
     }
     drawSelected();
   }

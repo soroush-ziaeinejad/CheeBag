@@ -281,3 +281,78 @@ body.studio-full .assistant [data-close-assistant].x-close { display:inline-flex
   body.studio-full .st-frame img { width:auto; max-width:100%; max-height:calc(100dvh - 190px); }
   body.studio-full .st-chip { width:26px; height:26px; left:-13px; top:-13px; }
 }
+
+/* ---------- the right side: CHEE's read, then four ways to add products (one open at a time); the picks stay under the photo ---------- */
+.st-read { gap:10px; }
+.st-read-top { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+.st-read-top .st-h { margin:0; }
+/* the room's colours: one strip, each colour with its name and code under it */
+.st-palette { display:flex; gap:4px; }
+.st-pal { flex:1; min-width:0; display:flex; flex-direction:column; gap:3px; }
+.st-pal-chip { height:46px; border-radius:6px; box-shadow:inset 0 0 0 1px rgba(127,127,127,.25); }
+.st-pal:first-child .st-pal-chip { border-radius:12px 6px 6px 12px; }
+.st-pal:last-child .st-pal-chip { border-radius:6px 12px 12px 6px; }
+.st-pal:only-child .st-pal-chip { border-radius:12px; }
+.st-pal-name { font-size:11.5px; font-weight:600; color:var(--ink); text-transform:capitalize; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.st-pal-hex { font-size:10px; letter-spacing:.04em; color:var(--muted); font-variant-numeric:tabular-nums; }
+.st-read-summary { margin:2px 0 0; font-size:14px; line-height:1.5; color:var(--ink); }
+.st-read-label { margin-top:2px; font-size:10.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--muted); }
+.st-read .st-have { display:flex; flex-wrap:wrap; gap:6px; margin:-4px 0 0; }
+.st-read .st-have span { padding:3px 9px; border-radius:999px; font-size:11.5px; color:var(--ink-2); background:rgba(127,127,127,.1); border:1px solid var(--line); }
+.st-read .st-spots { list-style:none; margin:-4px 0 0; padding:0; display:flex; flex-direction:column; gap:4px; }
+.st-read .st-spots li { position:relative; padding-left:20px; font-size:12.5px; line-height:1.4; color:var(--ink-2); }
+.st-read .st-spots li::before { content:""; position:absolute; left:2px; top:4px; width:10px; height:10px; border-radius:3px;
+  border:1.5px dashed var(--saffron, var(--accent)); }
+
+.st-ways-head { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; margin-top:6px; }
+.st-ways-head .st-h { font-size:15px; }
+.st-ways-head .st-source { padding:2px; gap:2px; }
+.st-ways-head .st-source span { font-size:11.5px; font-weight:600; padding:0 4px 0 8px; }
+.st-ways-head .st-source button { flex:none; min-height:26px; padding:2px 10px; font-size:12px; }
+
+.st-ways { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; }
+.st-ways button { display:grid; grid-template-columns:34px minmax(0, 1fr); grid-template-rows:auto auto; column-gap:10px; row-gap:1px;
+  align-items:center; text-align:left; min-height:0; padding:10px 12px; border-radius:14px; background:var(--card); color:var(--ink);
+  border:1px solid var(--line); box-shadow:none; font-weight:500; }
+.st-ways button .i { grid-row:1 / span 2; width:34px; height:34px; padding:7px; box-sizing:border-box; border-radius:10px;
+  background:rgba(127,127,127,.12); stroke:currentColor; fill:none; stroke-width:1.8; }
+.st-ways button b { font-size:13.5px; }
+.st-ways button small { font-size:11.5px; color:var(--muted); line-height:1.3; }
+.st-ways button:hover { border-color:var(--line-2, var(--line)); background:var(--card); box-shadow:none; }
+.st-ways button[aria-selected="true"] { border-color:var(--accent); box-shadow:0 0 0 1px var(--accent) inset; }
+.st-ways button[aria-selected="true"] .i { background:var(--accent); color:var(--board-ink, #fff); }
+.st-panel { min-height:160px; }
+.st-panel .st-results { max-height:min(52vh, 460px); }
+
+.st-tray { display:flex; flex-direction:column; gap:10px; margin-top:6px; padding:12px; border-radius:16px; background:var(--card); border:1px solid var(--line); }
+.st-tray-top { display:flex; justify-content:space-between; align-items:baseline; gap:6px 12px; flex-wrap:wrap; }
+.st-tray .st-selected { display:flex; flex-direction:row; flex-wrap:wrap; gap:10px; padding:4px 0 0; background:none; border:0; }
+.st-tray-empty { margin:0; }
+.st-thumb { position:relative; width:54px; height:54px; border-radius:10px; background:#fff; border:1px solid var(--line); }
+.st-thumb img { width:100%; height:100%; object-fit:contain; padding:4px; box-sizing:border-box; border-radius:10px; }
+.st-thumb .st-x { position:absolute; top:-8px; right:-8px; width:20px; height:20px; font-size:13px; line-height:1; background:var(--ink); color:var(--card); }
+.st-thumb .st-x:hover { background:var(--danger); color:#fff; }
+.st-tray.bump { animation:st-bump .9s ease-out; }
+@keyframes st-bump { 25% { border-color:var(--primary); box-shadow:0 0 0 4px var(--primary-line); } 100% { box-shadow:0 0 0 0 transparent; } }
+.st-pact button.st-addit.on { background:transparent; color:var(--primary); border:1px solid var(--primary-line); }
+@media (prefers-reduced-motion: reduce) { .st-tray.bump { animation:none; } }
+@media (min-width: 900px) {
+  /* the photo leaves room for the picks below it */
+  body.studio-full .st-frame img { max-height:max(320px, calc(100dvh - 330px)); }
+}
+
+/* "Adjust this preview": a small tile per item (number + photo, colour, remove); the name shows on hover */
+.st-adjust-items { display:grid; grid-template-columns:repeat(auto-fill, minmax(196px, 1fr)); gap:6px; }
+.st-adjust .st-adj { display:grid; grid-template-columns:auto minmax(0, 1fr) 26px; align-items:center; gap:2px 6px;
+  padding:5px; border-radius:10px; background:var(--card-2, var(--bg)); border:1px solid var(--line); }
+.st-adjust .st-adj.on { background:var(--primary-soft); border-color:var(--primary-line); }
+.st-adjust .st-adj img { grid-row:auto; width:40px; height:40px; border-radius:8px; }
+.st-adjust .st-adj-name { position:relative; display:block; min-height:0; padding:0; background:none; line-height:0; }
+.st-adjust .st-adj-name .st-chip-n { position:absolute; top:-5px; left:-5px; width:17px; height:17px; font-size:10px; }
+.st-adjust .st-adj.removing img { opacity:.35; }
+.st-adjust .st-adj select { width:100%; padding:4px 6px; font-size:11.5px; border-radius:8px; }
+.st-adjust .st-adj .st-moved { grid-column:2 / -1; font-size:10.5px; color:var(--primary); }
+.st-adj-x { min-height:0; width:26px; height:26px; padding:0; justify-content:center; border-radius:8px; background:transparent;
+  color:var(--muted); font-size:17px; line-height:1; box-shadow:none; }
+.st-adj-x:hover { background:var(--danger-soft); color:var(--danger); box-shadow:none; }
+.st-adj.removing .st-adj-x { color:var(--primary); font-size:15px; }

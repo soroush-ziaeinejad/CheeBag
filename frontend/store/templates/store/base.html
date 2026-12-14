@@ -231,6 +231,7 @@ body.as-open .assistant { transform:none; }
 <style>
 {% block style %}{% endblock %}
 </style>
+<link rel="stylesheet" href="{% static 'store/panel_home.css' %}">   <!-- the CHEE panel's start screen and quick actions -->
 <link rel="stylesheet" href="{% static 'store/theme_board.css' %}">   <!-- the chalkboard theme; remove this line for the cream theme -->
 </head>
 <body>
@@ -311,16 +312,13 @@ body.as-open .assistant { transform:none; }
       <button type="button" class="x-close" data-close-assistant aria-label="Close">✕</button>
     </div>
   </div>
-  {# Room studio has its own page: this opens it in another tab, so the panel stays for talking to CHEE #}
-  <a class="as-studio" href="{% url 'studio_page' %}" target="cheebag-studio" data-open-studio>
-    <i aria-hidden="true"><svg class="rs-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 11V8.6C5.5 7.2 6.6 6 8 6h8c1.4 0 2.5 1.2 2.5 2.6V11"/><path d="M3 13.2a2 2 0 0 1 4 0V15h10v-1.8a2 2 0 0 1 4 0V18H3z"/><path d="M5 18v2M19 18v2"/><path d="M20.5 1.8v3.4M18.8 3.5h3.4" stroke-width="1.8"/></svg></i>
-    <span><b>Room Studio <em class="new">New</em></b><small>Snap your room, I’ll furnish it</small></span>
-    <span class="go">Try it ↗</span></a>
   {% if current_customer %}
   <div class="as-context">
-    Shopping as <b>{{ current_customer.first_name }} {{ current_customer.last_name }}</b>. I only peek at their orders, nobody else’s.
-    <button class="link-btn" type="button" data-switch-customer>Change</button>
+    <span class="avatar sm">{{ current_customer.first_name|first }}{{ current_customer.last_name|first }}</span>
+    <span>Shopping as <b>{{ current_customer.first_name }} {{ current_customer.last_name }}</b><small>I only see this shopper's orders</small></span>
+    <button class="link-btn" type="button" data-switch-here aria-expanded="false">Change</button>
   </div>
+  <div class="as-switch" data-switch-box hidden>{% include "store/_personas.html" with where="switch" %}</div>
   {% endif %}
   <div class="as-log" aria-live="polite">
     {% if not current_customer %}
@@ -332,6 +330,7 @@ body.as-open .assistant { transform:none; }
     {% endif %}
   </div>
   <div class="as-compose">
+    <div class="as-quick" data-quick hidden></div>   <!-- what CHEE can do, once a chat has started (panel_home.js) -->
     <form data-chat-form>
       <textarea rows="1" placeholder="Describe what you need…" aria-label="Message" {% if not current_customer %}disabled{% endif %}></textarea>
       <button type="submit" aria-label="Send" {% if not current_customer %}disabled{% endif %}><svg class="i" viewBox="0 0 24 24"><path d="M4 12 20 4l-6 16-3-7z"/></svg></button>
@@ -351,7 +350,23 @@ body.as-open .assistant { transform:none; }
   const sendBtn = form.querySelector("button");
   const customer = panel.dataset.customer;            // "" when no demo customer is chosen
   const storeKey = "cheebag-chat-" + customer;      // one conversation per customer, per browser tab
-  const SUGGESTIONS = ["A cosy reading chair under $200", "A gift under $50 for a coffee lover", "Where’s my latest order?", "Can I still cancel an order?"];
+  // what CHEE can do: the start screen's tiles and, once a chat has started, the quick actions above the input.
+  // A tile asks CHEE its example question; "Find products" in the quick row only starts the sentence.
+  const ICON = (d) => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const ACTIONS = [
+    { title: "Find products", short: "Find", hint: "Describe it in your own words", ask: "A cosy reading chair under $200", start: "I'm looking for ",
+      icon: ICON('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>') },
+    { title: "Track an order", short: "Track", hint: "Status, carrier and delivery date", ask: "Where’s my latest order?",
+      icon: ICON('<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="17.5" r="1.8"/><circle cx="17" cy="17.5" r="1.8"/>') },
+    { title: "Cancel an order", short: "Cancel", hint: "Nothing changes until you confirm", ask: "Can I cancel my latest order?",
+      icon: ICON('<path d="M12 3l7 3v5c0 4.5-3 8-7 10-4-2-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>') },
+    { title: "Order from chat", short: "Order", hint: "You check the card, then place it", ask: "Order me a gift under $50 for a coffee lover",
+      icon: ICON('<path d="M5 8h14l-1 12H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>') },
+    { title: "Store policies", short: "Policies", hint: "Returns, shipping and warranty, from each seller's policy", ask: "What’s the return policy for my latest order?", isNew: true,
+      icon: ICON('<path d="M7 3h7l4 4v14H7z"/><path d="M14 3v4h4M10 12h5M10 16h5"/>') },
+  ];
+  const STUDIO_ICON = '<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5.5 11V8.6C5.5 7.2 6.6 6 8 6h8c1.4 0 2.5 1.2 2.5 2.6V11"/><path d="M3 13.2a2 2 0 0 1 4 0V15h10v-1.8a2 2 0 0 1 4 0V18H3z"/><path d="M5 18v2M19 18v2"/><path d="M20.5 1.8v3.4M18.8 3.5h3.4"/></svg>';
+  const quick = panel.querySelector("[data-quick]");
   let history = [];
   let busy = false;
 
@@ -518,24 +533,63 @@ body.as-open .assistant { transform:none; }
     return box;
   }
 
+  // Room Studio: its own page in another tab (studio.js opens it)
+  function studioLink(cls, inner) {
+    const a = node("a", cls); a.href = panel.dataset.studioUrl; a.target = "cheebag-studio"; a.dataset.openStudio = "";
+    a.innerHTML = inner; return a;
+  }
+
+  // the start screen: a short hello, Room Studio, then one tile per thing CHEE can do
   function renderEmpty() {
-    const el = document.createElement("div");
-    el.className = "as-empty";
-    el.innerHTML = '<span class="as-label">Need a spark? Tap one</span><div class="as-suggest"></div>';
-    SUGGESTIONS.forEach((s) => {
-      const b = document.createElement("button");
-      b.type = "button"; b.textContent = s; b.dataset.ask = s;
-      el.querySelector(".as-suggest").appendChild(b);
+    const el = node("div", "as-empty as-home");
+    const hello = node("div", "as-hello");
+    hello.append(node("b", null, `Hi ${panel.dataset.name}, what can I do for you?`),
+                 node("span", null, "Tap a card to try it, or just type below."));
+    const studio = studioLink("as-tile as-tile-studio",
+      `${STUDIO_ICON}<b>Room Studio <em class="new">New</em></b><small>Snap your room and I'll furnish it</small><span class="go">Open ↗</span>`);
+    const grid = node("div", "as-tiles");
+    ACTIONS.forEach((a) => {
+      const b = node("button", "as-tile"); b.type = "button"; b.dataset.ask = a.ask; b.title = `Try: “${a.ask}”`;
+      b.innerHTML = `${a.icon}<b>${a.title}${a.isNew ? ' <em class="new">New</em>' : ""}</b><small>${a.hint}</small>`;
+      grid.append(b);
     });
+    el.append(hello, studio, grid);
     log.appendChild(el);
+  }
+
+  // before a shopper is picked: what CHEE will be able to do, under the picker (Room Studio works without one)
+  function renderPreview() {
+    const gate = log.querySelector(".as-gate");
+    if (!gate || gate.querySelector(".as-can")) return;
+    const list = node("ul", "as-can");
+    ACTIONS.forEach((a) => { const li = node("li"); li.innerHTML = a.icon; li.append(node("span", null, a.title)); list.append(li); });
+    gate.append(node("b", "as-can-h", "Then I can"), list,
+                studioLink("as-tile as-tile-studio", `${STUDIO_ICON}<b>Room Studio <em class="new">New</em></b><small>No shopper needed: snap your room and I'll furnish it</small><span class="go">Open ↗</span>`));
+  }
+
+  // once a chat has started, the same actions stay one tap away above the input
+  function renderQuick() {
+    quick.replaceChildren();
+    ACTIONS.forEach((a) => {
+      const b = node("button", "as-q"); b.type = "button"; b.innerHTML = a.icon; b.append(a.short);
+      b.title = a.start ? "Start typing what you need" : `Ask: “${a.ask}”`;
+      b.addEventListener("click", () => {
+        if (a.start) { input.value = a.start; input.focus(); input.setSelectionRange(a.start.length, a.start.length); }
+        else send(a.ask);
+      });
+      quick.append(b);
+    });
+    quick.append(studioLink("as-q as-q-studio", `${STUDIO_ICON}Room Studio ↗`));
+    quick.hidden = !customer || !history.length;
   }
 
   function render() {
     log.querySelectorAll(".msg, .as-empty").forEach((n) => n.remove());
-    if (!customer) return;  // the "Who's shopping?" picker is already on the page
+    renderQuick();
+    if (!customer) return renderPreview();  // the "Who's shopping?" picker is already on the page
     const name = panel.dataset.name;
-    addMessage("bot", `Hey ${name}! I'm **CHEE**. Tell me what you're after in your own words, like *something cosy for a small balcony*, and I'll dig it out. I can also track, order or cancel things for you.`);
     if (!history.length) return renderEmpty();
+    addMessage("bot", `Hey ${name}! I'm **CHEE**. Tell me what you're after in your own words, like *something cosy for a small balcony*, and I'll dig it out. I can also track, order or cancel things for you.`);
     history.forEach((m) => {
       if (m.event) return addEvent(m.content, m.ok);
       const el = addMessage(m.role === "user" ? "user" : "bot", m.content, m.meta);
@@ -561,7 +615,7 @@ body.as-open .assistant { transform:none; }
     if (!text || busy || !customer) return;
     busy = true; panel.classList.add("busy"); input.value = ""; input.style.height = ""; sendBtn.disabled = true;
     history.push({ role: "user", content: text });
-    save();
+    save(); quick.hidden = false;
     const userBubble = addMessage("user", text);
     const typing = document.createElement("div");
     typing.className = "typing"; typing.innerHTML = "<span></span><span></span><span></span>";
@@ -597,7 +651,7 @@ body.as-open .assistant { transform:none; }
   const docked = window.matchMedia("(min-width: 1180px)");
   const focusChat = () => (customer ? input : panel.querySelector(".persona"))?.focus({ preventScroll: true });
   function syncDock() {
-    if (docked.matches) {
+    if (docked.matches || document.body.classList.contains("studio-full")) {   // Room Studio's own page fills the screen at any width
       document.body.classList.remove("as-open");
       panel.inert = false; panel.removeAttribute("aria-modal"); panel.setAttribute("role", "complementary");
     } else {
@@ -636,6 +690,11 @@ body.as-open .assistant { transform:none; }
     if (e.target.closest("[data-open-assistant]")) open();
     if (e.target.closest("[data-close-assistant]")) close();
     if (e.target.closest("[data-switch-customer]")) openSwitcher();
+    const here = e.target.closest("[data-switch-here]");
+    if (here) {
+      const box = panel.querySelector("[data-switch-box]"); box.hidden = !box.hidden;
+      here.setAttribute("aria-expanded", String(!box.hidden)); here.textContent = box.hidden ? "Change" : "Close";
+    }
     if (e.target.closest("[data-new-chat]") && !busy) { history = []; save(); render(); }
     if (account.open && !account.contains(e.target) && !e.target.closest("[data-switch-customer]")) account.open = false;
   });
