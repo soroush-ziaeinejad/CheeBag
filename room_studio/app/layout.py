@@ -12,6 +12,7 @@ and the notes and any warnings are shown to the customer. If planning fails, mai
 without a plan, as before.
 """
 import json
+import re
 
 from . import vision
 from .images import COLOURS
@@ -62,12 +63,68 @@ the most sensible spot, set fits to false and say why in one sentence.
 Call place_items with every product exactly once."""
 
 
+# Typical sizes (width x depth x height, cm) for items without real dimensions, such as online-shop listings: the
+# first rule whose words appear in the name wins, so the more specific ones come first. Bed sizes are frames.
+TYPICAL = [
+    (("nightstand", "bedside table", "night stand"), (50, 40, 60)),
+    (("sofa bed", "sleeper sofa", "futon"), (210, 95, 85)),
+    (("king",), (195, 215, 110), "bed"),
+    (("full", "double"), (140, 205, 110), "bed"),
+    (("twin", "single"), (100, 200, 100), "bed"),
+    (("bed frame", "platform bed", "bed", "headboard"), (160, 210, 110)),            # queen
+    (("sectional",), (280, 170, 85)),
+    (("loveseat",), (150, 85, 85)),
+    (("sofa", "couch"), (210, 90, 85)),
+    (("office chair", "desk chair", "gaming chair"), (65, 65, 110)),
+    (("armchair", "accent chair", "lounge chair", "recliner"), (80, 80, 90)),
+    (("chair", "stool"), (45, 50, 85)),
+    (("coffee table",), (110, 60, 45)),
+    (("side table", "end table", "accent table"), (50, 50, 55)),
+    (("dining table", "kitchen table"), (160, 90, 75)),
+    (("desk",), (120, 60, 75)),
+    (("tv stand", "media console", "tv console", "entertainment center"), (150, 40, 55)),
+    (("dresser", "chest of drawers"), (140, 45, 80)),
+    (("bookcase", "bookshelf", "shelving unit"), (80, 30, 180)),
+    (("floor lamp",), (40, 40, 160)),
+    (("table lamp", "desk lamp"), (30, 30, 55)),
+    (("mirror",), (60, 3, 150)),
+    (("rug",), (160, 230, 1)),
+]
+
+
+def typical_size(name):
+    """A typical size in words for an item with no dimensions, from its name, or ""."""
+    n = " " + (name or "").lower().replace("-", " ") + " "
+    # a TV or monitor: its width from the screen size in inches (a 16:9 screen is 0.87 x the diagonal wide)
+    inches = re.search(r"(\d{2,3})(?:\s*(?:\"|”|''|inch|in\b))", n)
+    if inches and any(w in n for w in ("tv", "television", "monitor")):
+        d = int(inches.group(1)) * 2.54
+        return f"about {d * 0.87:.0f} cm wide and {d * 0.49:.0f} cm tall (the screen, from its {inches.group(1)}-inch size)"
+    # a rug: its size from the name, e.g. "5x7" or "8' x 10'" (feet)
+    feet = re.search(r"(\d{1,2})\s*(?:'|ft)?\s*x\s*(\d{1,2})\s*(?:'|ft)?", n)
+    if feet and "rug" in n:
+        a, b = sorted(int(v) * 30.5 for v in feet.groups())
+        return f"about {a:.0f} by {b:.0f} cm (from its size in feet)"
+    has = lambda word: re.search(rf"\b{word}\b", n)          # whole words: "bedding" is not a bed
+    if any(has(w) for w in ("sheet", "sheets", "cover", "covers", "slipcover", "pillow", "pillows", "comforter", "duvet",
+                            "blanket", "throw", "quilt", "protector", "cushion", "cushions")):
+        return ""                                               # textiles for a bed or sofa, not the furniture itself
+    for rule in TYPICAL:
+        words, (w, d, h), needs = rule[0], rule[1], (rule[2] if len(rule) > 2 else None)
+        if any(has(word) for word in words) and (needs is None or has(needs)):
+            if words == ("rug",):
+                return f"about {w} by {d} cm (a typical size: its real size isn't known)"
+            return f"about {w} cm wide, {d} cm deep, {h} cm tall (a typical size: its real size isn't known)"
+    return ""
+
+
 def size(it):
-    """The product's real size in words for the image model, or "" if the catalogue doesn't have it."""
+    """The product's real size in words for the image model; for items without one (online-shop listings),
+    a typical size for that kind of item; or "" if neither is known."""
     p = it.get("product") or {}
     parts = [f"{float(p[k]):.0f} cm {word}" for k, word in (("width_cm", "wide"), ("depth_cm", "deep"), ("height_cm", "tall"))
              if p.get(k)]
-    return "about " + ", ".join(parts) if parts else ""
+    return "about " + ", ".join(parts) if parts else typical_size(it.get("name"))
 
 
 def describe(it):
@@ -76,8 +133,12 @@ def describe(it):
     return f"{it['name']} ({p.get('category') or it.get('store') or 'product'}, {size(it) or 'size unknown'})"
 
 
-def plan_layout(room_jpeg, analysis, items):
+def plan_layout(room_jpeg, analysis, items, present=()):
+    """present: names of our products already in the picture (when adding to a preview): plan around them."""
     products = "\n".join(f"{i}) {describe(it)}" for i, it in enumerate(items, 1))
+    if present:
+        products += ("\n\nThese products from our store are already in the picture and stay where they are, so plan "
+                     "around them and don't put anything on top of them: " + "; ".join(present) + ".")
     response = vision.client.messages.create(
         model=vision.MODEL, max_tokens=1200, tools=[TOOL], tool_choice={"type": "tool", "name": "place_items"},
         messages=[{"role": "user", "content": [vision._photo_block(room_jpeg), {"type": "text", "text":

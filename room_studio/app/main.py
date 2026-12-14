@@ -20,6 +20,7 @@ source is "store" (CheeBag's own products, the default) or "shops" (online shops
 Product ids are text: "123" for our products, "s1a2b3c4d5e6f" for shop listings.
 """
 import os
+import re
 from collections import Counter
 from datetime import date
 from typing import Annotated, Literal
@@ -116,8 +117,11 @@ class ItemEdit(BaseModel):
     product_id: ItemId
     x: float | None = Field(None, ge=0, le=100)
     y: float | None = Field(None, ge=0, le=100)
+    from_x: float | None = Field(None, ge=0, le=100)     # where a moved item is in the preview now
+    from_y: float | None = Field(None, ge=0, le=100)
     colour: Literal[(*COLOURS, "original")] | None = None      # "original": back to the colour it's sold in
     remove: bool = False
+    add: bool = False          # a new product for this preview (with based_on): drawn into the picture as it is
 
 
 class RenderIn(VisitorIn):
@@ -145,10 +149,21 @@ class PlanIn(VisitorIn):
     source: Source = "store"
 
 
+BATCH = 5     # products per image-model step: more than this in one step and some go missing
+
+
+def footprint(product):
+    """How much floor or wall a product takes (width x depth, or x height for flat things), to add the big ones first."""
+    numbers = [float(n) for n in re.findall(r"(\d+(?:\.\d+)?)(?= cm| by)", layout.size(product))][:3]
+    return numbers[0] * max(numbers[1:] or [0]) if numbers else 0
+
+
 def products_or_404(ids):
-    items = [catalog.item(i) for i in dict.fromkeys(ids)]   # dict.fromkeys drops repeated ids
-    if None in items:
-        raise HTTPException(404, "One of those products wasn't found. Shop listings expire after a few hours: search again.")
+    ids = list(dict.fromkeys(ids))                          # drops repeated ids
+    items = [catalog.item(i) for i in ids]
+    missing = [i for i, it in zip(ids, items) if it is None]
+    if missing:    # the page names them (it knows their names) and takes them out of the picks
+        raise HTTPException(404, "These products are no longer available: " + ",".join(missing))
     return items
 
 
@@ -221,8 +236,19 @@ def render(room_id: str, body: RenderIn):
     left = use("render", body.visitor)       # one preview counts once, however many products are in it
     if body.light:
         return relight(meta, body, products, previous, left)
-    plan = new_layout(meta, products) if previous is None and not edits else None
-    places = plan["places"] if plan else [None] * len(products)
+    added = [p for p in products if edits.get(p["id"]) and edits[p["id"]].add]
+    if added and previous is None:
+        raise HTTPException(422, "Products can only be added to an existing preview.")
+    if previous is None and not edits:          # a new preview: CHEE plans where everything goes in the empty room
+        plan = new_layout(meta, products)
+        places = plan["places"] if plan else [None] * len(products)
+    elif added:                                 # new products for this preview: planned around what's already in it
+        present = [p["name"] for p in products if p not in added and not (edits.get(p["id"]) and edits[p["id"]].remove)]
+        plan = new_layout(meta, added, image=previous, present=present)
+        spots = dict(zip((p["id"] for p in added), plan["places"])) if plan else {}
+        places = [spots.get(p["id"]) for p in products]
+    else:
+        plan, places = None, [None] * len(products)
     try:
         items = []
         for p, place in zip(products, places):
@@ -231,9 +257,27 @@ def render(room_id: str, body: RenderIn):
                           "x": e.x if e and e.x is not None else (place or {}).get("x"),
                           "y": e.y if e and e.y is not None else (place or {}).get("y"),
                           "placement": (place or {}).get("placement") if not (e and e.x is not None) else None,
-                          "colour": e.colour if e else None, "remove": bool(e and e.remove),
+                          "from_x": e.from_x if e else None, "from_y": e.from_y if e else None,
+                          "colour": e.colour if e else None, "remove": bool(e and e.remove), "add": bool(e and e.add),
                           "colour_sold": (p.get("product") or {}).get("color") or ""})
-        preview = provider.render(rooms.room_photo(meta), items, note, previous)
+        if previous is None and len(items) > BATCH:
+            # many products: the image model drops some when given them all at once, so the biggest ones go in
+            # first and the rest are added to that picture in a second step (one preview for the visitor)
+            first = set(sorted(range(len(items)), key=lambda i: -footprint(products[i]))[:BATCH])
+            preview = provider.render(rooms.room_photo(meta), [it for i, it in enumerate(items) if i in first], note, None)
+            preview = provider.render(rooms.room_photo(meta), [{**it, "add": True} for i, it in enumerate(items)
+                                                               if i not in first], None, preview)
+        elif previous is None:
+            preview = provider.render(rooms.room_photo(meta), items, note, previous)
+        else:
+            # an update: first the changes to what's already in the picture (if any), then the new products,
+            # a few at a time, into that picture. Everything else stays as it is.
+            existing, new = [it for it in items if not it["add"]], [it for it in items if it["add"]]
+            preview = previous
+            if note or any(it["remove"] or it["x"] is not None or it["colour"] for it in existing):
+                preview = provider.render(rooms.room_photo(meta), existing, note, preview)
+            for start in range(0, len(new), BATCH):
+                preview = provider.render(rooms.room_photo(meta), new[start:start + BATCH], None, preview)
     except (ImageError, store.StoreError) as e:
         give_back("render", body.visitor)
         raise HTTPException(502, str(e))
@@ -243,7 +287,7 @@ def render(room_id: str, body: RenderIn):
     results = checked(preview, [it for _, it, _ in kept])
     fixed = []
     if results and not provider.is_demo and any(not r["ok"] and r["fix"] for r in results):
-        fixes = [{**it, "x": None, "y": None, "placement": None, "fix": "" if r["ok"] else r["fix"]}
+        fixes = [{**it, "x": None, "y": None, "placement": None, "add": False, "fix": "" if r["ok"] else r["fix"]}
                  for (_, it, _), r in zip(kept, results)]
         try:
             preview = provider.render(rooms.room_photo(meta), fixes, None, preview)
@@ -289,12 +333,13 @@ def checked(preview, items):
         return None
 
 
-def new_layout(meta, products):
-    """CHEE's plan for where the products go, or None (no Claude key, or Claude failed: the preview goes ahead)."""
+def new_layout(meta, products, image=None, present=()):
+    """CHEE's plan for where the products go, or None (no Claude key, or Claude failed: the preview goes ahead).
+    image: the picture to plan on (the room photo, or a preview that already has the `present` products in it)."""
     if not CLAUDE_READY:
         return None
     try:
-        return layout.plan_layout(rooms.room_photo(meta), meta["analysis"], products)
+        return layout.plan_layout(image or rooms.room_photo(meta), meta["analysis"], products, present)
     except (anthropic.AnthropicError, StopIteration, KeyError, TypeError, ValueError) as e:
         print(f"Layout planning failed, making the preview without it: {e!r}")
         return None

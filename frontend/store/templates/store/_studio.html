@@ -66,25 +66,24 @@
     </figure>
     <div class="st-row"><button class="link-btn" type="button" data-st-reset>Use another photo</button></div>
 
-    <!-- the products chosen for the next preview: always under the photo, whichever tab is open -->
-    <div class="st-tray" data-st-tray>
+    <!-- one list under the photo, whichever tab is open: before a preview, the products picked for it; while a
+         preview is showing, what's in it (colour, remove, drag its dot to move) plus any new picks to add to it -->
+    <div class="st-tray st-adjust" data-st-tray>
       <div class="st-tray-top">
-        <b class="st-h">Your picks <span class="st-sub" data-st-count>up to 10 in one preview</span></b>
+        <b class="st-h"><span data-st-tray-title>Your picks</span> <span class="st-sub" data-st-count>up to 10 in one preview</span></b>
         <small class="st-small" data-st-left></small>
       </div>
+      <p class="st-small st-tray-help" data-st-adjust-help hidden></p>
       <div class="st-selected" data-st-selected></div>
+      <div class="st-adjust-items" data-st-adjust-items hidden></div>
       <p class="st-small st-tray-empty" data-st-tray-empty>Nothing yet. Add a few products, then see them in your room.</p>
+      <input type="text" maxlength="300" placeholder="Anything else? e.g. put the kettle on the counter" aria-label="Other change" data-st-note hidden>
       <button class="st-go" type="button" data-st-render disabled>Show it in my room</button>
+      <div class="st-tray-foot" data-st-tray-foot hidden>
+        <button class="link-btn" type="button" data-st-fresh>Start fresh</button>
+        <small class="st-small">"Available" is the colour the product is sold in. "AI preview" colours only show the idea.</small>
+      </div>
     </div>
-    </div>
-
-    <div class="st-card st-adjust" data-st-adjust hidden>
-      <b class="st-h">Adjust this preview</b>
-      <p class="st-small" data-st-adjust-help>Click a dot on the picture to change that item's colour or remove it, or drag the dot to move it. Then update the preview.</p>
-      <div class="st-adjust-items" data-st-adjust-items></div>
-      <input type="text" maxlength="300" placeholder="Anything else? e.g. put the kettle on the counter" aria-label="Other change" data-st-note>
-      <button class="st-go" type="button" data-st-update>Update preview</button>
-      <small class="st-small">"Available" is the colour the product is sold in. "AI preview" colours only show the idea: the product isn't sold in them.</small>
     </div>
 
     <!-- what CHEE sees in the photo: a short read, always visible -->

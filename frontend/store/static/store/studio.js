@@ -78,6 +78,17 @@
   const warnNotRoom = () => banner("warn", "CHEE can only place products in a photo of a room or living space, such as a living room, "
     + "bedroom, kitchen or patio. Please upload a different photo.", "This doesn't look like a room");
   function showError(e) {
+    // products the service no longer has (usually shop listings, which are only kept for a while): name them and
+    // take them out of the picks, so the next try works
+    const gone = e.status === 404 && /no longer available: ([\w,]+)/.exec(e.message || "");
+    if (gone) {
+      const ids = gone[1].split(","), names = state.items.filter((i) => ids.includes(String(i.id))).map((i) => short(i.name));
+      state.items = state.items.filter((i) => !ids.includes(String(i.id))); save(); drawSelected();
+      const many = names.length > 1;
+      return banner("warn", `${names.length ? names.join(", ") : "A product"} ${many ? "are" : "is"} no longer available, so I took `
+        + `${many ? "them" : "it"} out of your picks. Shop listings are only kept for a few hours: search the shops again to add `
+        + `${many ? "them" : "it"} back.`, many ? "Some products have expired" : "A product has expired");
+    }
     if (e.status === 429) return banner("limit", e.message, "Limit reached");
     if (e.status === 503) return banner("warn", e.message, "Not available yet");
     banner("error", e.message, e.status === 0 ? "Connection problem" : "Something went wrong");
@@ -313,6 +324,8 @@
   function add(p) {
     if (has(p.id)) return;
     if (state.items.length >= MAX_ITEMS) return banner("warn", `You can place up to ${MAX_ITEMS} products in one preview. Remove one to add another.`);
+    const render = shown(), inIt = render?.items.find((i) => String(i.id) === String(p.id));
+    if (inIt) return setEdit(render, inIt, { remove: false });       // back in the preview it's already in
     state.items.push(slim(p)); save(); drawSelected(); bump();
   }
   // a short glow on "Your picks", so an added product is noticed without moving the page
@@ -321,10 +334,21 @@
     tray.classList.remove("bump"); void tray.offsetWidth; tray.classList.add("bump");
   }
   function remove(id) {
+    const render = shown(), inIt = render?.items.find((i) => String(i.id) === String(id));
+    if (inIt) return setEdit(render, inIt, { remove: true });        // in the preview: it will be taken out of it
     state.items = state.items.filter((i) => String(i.id) !== String(id)); save(); drawSelected();
   }
+  // the preview on screen, if any (the night view counts as its day preview); null while "Your room" is showing
+  const shown = () => { const r = current(); return r && r.items ? r : null; };
+  // picks that aren't in the preview on screen yet: they get added to it
+  const newPicks = (render) => state.items.filter((i) => !render.items.some((r) => String(r.id) === String(i.id)));
 
   function drawSelected() {
+    const render = shown();
+    if (render) return drawTray(render);        // a preview is showing: the list is what's in it, plus new picks
+    $("[data-st-tray-title]").textContent = "Your picks";
+    ["[data-st-adjust-items]", "[data-st-note]", "[data-st-tray-foot]", "[data-st-adjust-help]"].forEach((q) => { $(q).hidden = true; });
+    $("[data-st-render]").hidden = false; $("[data-st-render]").classList.remove("has-changes");
     const box = $("[data-st-selected]"), go = $("[data-st-render]"), n = state.items.length;
     box.replaceChildren(...state.items.map((i) => {
       const thumb = node("div", "st-thumb");
@@ -440,7 +464,16 @@
   }).length;
 
   function setEdit(render, item, patch) {
-    render.edits[item.id] = { ...(render.edits[item.id] || {}), ...patch };
+    const before = render.edits[item.id] || {};
+    if (patch.moved && !before.moved) {     // remember where it is now, so the image model takes it away from there
+      const b = boxOf(render, item, render.items.indexOf(item));
+      patch = { ...patch, fromX: Math.round((b[0] + b[2]) / 2), fromY: Math.round((b[1] + b[3]) / 2) };
+    }
+    render.edits[item.id] = { ...before, ...patch };
+    if ("remove" in patch && render === shown()) {
+      state.items = state.items.filter((i) => String(i.id) !== String(item.id));
+      if (!patch.remove) state.items.push(slim(item));
+    }
     save(); drawPins(); drawAdjust();
   }
 
@@ -496,12 +529,16 @@
       chip.append(node("span", "st-dot-n", String(i + 1)));
       const tip = node("span", "st-tip");
       const img = node("img"); img.src = item.image_url || ""; img.alt = "";
-      tip.append(img, node("b", null, item.name), node("small", null, e.remove ? "Will be removed" : "Click to edit · drag to move"));
+      // a Remove button right in the popup (undo when it's already marked)
+      const del = node("button", "st-tip-x", e.remove ? "↶ Undo remove" : "× Remove"); del.type = "button";
+      del.setAttribute("aria-label", `${e.remove ? "Undo remove" : "Remove"}: ${item.name}`);
+      del.addEventListener("click", (ev) => { ev.stopPropagation(); setEdit(render, item, { remove: !e.remove }); });
+      tip.append(img, node("b", null, item.name), node("small", null, e.remove ? "Will be removed" : "Click to edit · drag to move"), del);
       mark.append(chip, tip);
 
       // drag the dot to move the item; a click without moving opens the quick-edit bar
       mark.addEventListener("pointerdown", (ev) => {
-        if (ev.button > 0) return;
+        if (ev.button > 0 || ev.target.closest(".st-tip-x")) return;     // the popup's Remove button isn't a drag
         ev.preventDefault(); mark.setPointerCapture(ev.pointerId);
         const area = layer.getBoundingClientRect(), x0 = ev.clientX, y0 = ev.clientY;
         let moved = false, now = box;
@@ -557,15 +594,23 @@
     return [name, close, colourSelect(render, item), removeButton(render, item), help];
   }
 
-  // the same controls in a list under the picture (easier on phones and with a keyboard)
-  function drawAdjust() {
-    const card = $("[data-st-adjust]"), render = current();
-    card.hidden = !render || !render.items;
-    if (card.hidden) return;
-    const night = nightOn();
-    $("[data-st-adjust-help]").textContent = night ? "This is the night view. Switch to Day to make changes."
-      : "Drag a dot on the picture to move an item. Change colours or remove items here, then update.";
-    $("[data-st-adjust-items]").replaceChildren(...(night ? [] : render.items.map((item, i) => {
+  // while a preview is showing, the list under the photo is what's in it (with the same controls as its dots:
+  // easier on phones and with a keyboard), then the new picks that will be added to it. One button does it all.
+  const drawAdjust = () => drawSelected();
+  function drawTray(render) {
+    // the picks are what the next preview should have: an item in this picture that isn't picked will be removed
+    render.items.forEach((i) => { if (!has(i.id) && !(render.edits[i.id] || {}).remove) render.edits[i.id] = { ...(render.edits[i.id] || {}), remove: true }; });
+    const night = nightOn(), adds = newPicks(render);
+    $("[data-st-tray-title]").textContent = "In this preview";
+    $("[data-st-selected]").hidden = true; $("[data-st-tray-empty]").hidden = true;
+    const help = $("[data-st-adjust-help]"); help.hidden = false;
+    help.textContent = night ? "This is the night view. Switch to Day to make changes."
+      : "Drag a dot on the picture to move an item. Change colours, remove items or add new ones, then update.";
+    const live = render.items.filter((i) => !(render.edits[i.id] || {}).remove);
+    $("[data-st-count]").textContent = `${live.length + adds.length} of ${MAX_ITEMS} · total ${money(total([...live, ...adds]))} CAD`;
+    $("[data-st-left]").textContent = state.left == null ? "" : `${state.left} preview${state.left === 1 ? "" : "s"} left today`;
+    const list = $("[data-st-adjust-items]"); list.hidden = night;
+    list.replaceChildren(...(night ? [] : [...render.items.map((item, i) => {
       const e = render.edits[item.id] || {}, info = render.info?.[item.id] || {};
       // one compact line per item: number, photo, name (and what will change), colour, remove
       const row = node("div", "st-adj" + (selected === item.id ? " on" : "") + (e.remove ? " removing" : ""));
@@ -582,12 +627,33 @@
       row.append(name, colourSelect(render, item), x);
       if (tags.length) row.append(node("span", "st-moved", tags.join(" · ")));
       return row;
-    })));
-    $("[data-st-note]").hidden = night;
-    const btn = $("[data-st-update]"), n = changeCount(render);
-    btn.hidden = night;
-    if (!busy) btn.textContent = n ? `Update preview · ${n} change${n > 1 ? "s" : ""}` : "Update preview";
-    btn.classList.toggle("has-changes", n > 0);
+    }), ...adds.map((item) => {
+      // a new pick: not in the picture yet, added to it on update
+      const row = node("div", "st-adj st-adj-new"), img = node("img"); img.src = item.image_url || ""; img.alt = "";
+      const name = node("span", "st-adj-name"); name.title = item.name; name.append(img);
+      const x = node("button", "st-adj-x", "×"); x.type = "button"; x.title = "Don't add it";
+      x.setAttribute("aria-label", `Don't add ${item.name}`);
+      x.addEventListener("click", () => remove(item.id));
+      row.append(name, node("span", "st-new-tag", "New: added on update"), x);
+      return row;
+    })]));
+    $("[data-st-note]").hidden = night; $("[data-st-tray-foot]").hidden = night;
+    // the button says what it will do
+    const removes = render.items.filter((i) => (render.edits[i.id] || {}).remove).length;
+    const others = changeCount(render) - removes;
+    const parts = [adds.length && `add ${adds.length}`, removes && `remove ${removes}`, others && `${others} change${others > 1 ? "s" : ""}`].filter(Boolean);
+    const btn = $("[data-st-render]"); btn.hidden = night;
+    if (!busy) btn.textContent = parts.length ? `Update preview · ${parts.join(", ")}` : "Update preview";
+    btn.classList.toggle("has-changes", parts.length > 0);
+    btn.disabled = busy || notRoom() || !(live.length + adds.length);
+    const fresh = $("[data-st-fresh]");
+    fresh.textContent = `Start fresh: CHEE arranges all ${live.length + adds.length} again`;
+    fresh.disabled = busy || !(live.length + adds.length);
+    studio.querySelectorAll(".st-item").forEach((b) => b.classList.toggle("on", has(b.dataset.id)));
+    studio.querySelectorAll("[data-add-id]").forEach((b) => {
+      const on = has(b.dataset.addId);
+      b.classList.toggle("on", on); b.textContent = on ? "✓ Added" : "Add to my room";
+    });
   }
 
   async function updatePreview() {
@@ -597,26 +663,40 @@
     const edits = render.items.map((item) => {
       const e = render.edits[item.id] || {};
       const colour = (e.colour || null) !== (e.shown || null) ? { colour: e.colour || "original" } : {};
-      return { product_id: String(item.id), ...(e.moved ? { x: e.x, y: e.y } : {}), ...colour, ...(e.remove ? { remove: true } : {}) };
+      const from = e.moved && e.fromX != null ? { from_x: e.fromX, from_y: e.fromY } : {};
+      return { product_id: String(item.id), ...(e.moved ? { x: e.x, y: e.y, ...from } : {}), ...colour, ...(e.remove ? { remove: true } : {}) };
     }).filter((e) => e.x != null || e.colour || e.remove);
-    if (!edits.length && !note) return banner("warn", "Move, recolour or remove an item, or describe a change first.", "Nothing to update yet");
+    const adds = newPicks(render);
+    adds.forEach((i) => edits.push({ product_id: String(i.id), add: true }));
+    if (!edits.length && !note) return banner("warn", "Move, recolour, remove or add an item, or describe a change first.", "Nothing to update yet");
     busy = true; clearBanner(); selected = null;
-    const btn = $("[data-st-update]"); btn.disabled = true; btn.textContent = "Updating your preview…"; btn.classList.add("is-loading");
-    loading(true, "Updating your preview…", [[30, "Checking each product against its photo…"], [50, "Fixing what didn't match…"]]);
+    const btn = $("[data-st-render]"); btn.disabled = true; btn.textContent = "Updating your preview…"; btn.classList.add("is-loading");
+    loading(true, adds.length ? `CHEE is adding ${adds.length > 1 ? `${adds.length} products` : short(adds[0].name)} to your room…` : "Updating your preview…",
+            [[30, "Checking each product against its photo…"], [50, "Fixing what didn't match…"]]);
     try {
-      const data = await api(roomUrl("render"), { json: { product_ids: render.items.map((i) => String(i.id)), edits, note, based_on: render.id } });
-      const kept = render.items.filter((i) => data.product_ids.includes(String(i.id)));
+      const all = [...render.items, ...adds];
+      const data = await api(roomUrl("render"), { json: { product_ids: all.map((i) => String(i.id)), edits, note, based_on: render.id } });
+      const kept = all.filter((i) => data.product_ids.includes(String(i.id)));
+      const spots = Object.fromEntries((data.layout || []).map((l) => [String(l.product_id), l]));
       // the new preview shows the chosen colours; items stay where they were; nothing is "changed" until edited again
       const newEdits = {}, info = infoFrom(data, render.info || {});
       kept.forEach((item) => {
+        if (adds.includes(item)) {           // new in this preview: its dot starts where CHEE put it
+          const l = spots[String(item.id)];
+          newEdits[item.id] = { ...(l ? { x: l.x, y: l.y } : {}), colour: null, shown: null };
+          return;
+        }
         const i = render.items.indexOf(item), e = render.edits[item.id] || {}, b = boxOf(render, item, i);
         newEdits[item.id] = { x: Math.round((b[0] + b[2]) / 2), y: Math.round((b[1] + b[3]) / 2), colour: e.colour || null, shown: e.colour || null };
         if (!data.checked && info[item.id]) info[item.id].box = b.slice();      // no check this time: keep the old spot
         if (!info[item.id]) info[item.id] = { ...(render.info?.[item.id] || {}), box: render.info?.[item.id]?.box ? b : null };
       });
+      const warnings = [...(render.warnings || []).filter((w) => kept.some((k) => k.name === w.name)),
+        ...(data.layout || []).filter((l) => l.warning).map((l) => ({ name: kept.find((k) => String(k.id) === String(l.product_id))?.name || "", text: l.warning }))];
       state.renders.push({ ...render, id: data.render_id, demo: data.demo, items: kept, edits: newEdits, info, nightId: null,
-                           checked: data.checked, fixed: data.fixed || [], warnings: (render.warnings || []).filter((w) => kept.some((k) => k.name === w.name)),
-                           updated: true });
+                           checked: data.checked, fixed: data.fixed || [], warnings, notes: data.layout_notes || render.notes,
+                           label: `${kept.length} products`, updated: true });
+      state.items = [...kept];                // the picks are now what's in the picture
       state.showing = data.render_id; state.left = data.renders_left; state.night = false;
       $("[data-st-note]").value = ""; save(); drawPhoto();
       await pictureLoaded();
@@ -791,8 +871,8 @@
     if (e.key === "Enter") { e.preventDefault(); clearTimeout(searchTimer); search(e.target.value.trim()); }
   });
   studio.querySelectorAll("[data-st-source]").forEach((b) => b.addEventListener("click", () => setSource(b.dataset.stSource)));
-  $("[data-st-render]").addEventListener("click", preview);
-  $("[data-st-update]").addEventListener("click", updatePreview);
+  $("[data-st-render]").addEventListener("click", () => (shown() ? updatePreview() : preview()));
+  $("[data-st-fresh]").addEventListener("click", preview);
   studio.querySelectorAll("[data-st-light-btn]").forEach((b) => b.addEventListener("click", () => setLight(b.dataset.stLightBtn)));
   // a click on the picture outside the items closes the quick-edit box
   $(".st-frame").addEventListener("pointerdown", (e) => { if (selected && !e.target.closest(".st-mark")) { selected = null; drawPins(); drawAdjust(); } });

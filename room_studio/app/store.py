@@ -31,6 +31,18 @@ def search_products(query=None, category=None, max_price=None, limit=10):
              "rating": p["rating"], "in_stock": p["stock_quantity"] > 0} for p in products]
 
 
+def whole_catalogue():
+    """Every active product, briefly (the catalogue is small: about 220 products), for planning a whole set at once."""
+    products, offset = [], 0
+    while True:
+        page = _get("/products", {"limit": 110, "offset": offset})
+        products += page
+        if len(page) < 110:
+            return [{"product_id": p["id"], "name": p["name"], "category": p["category"], "price": p["price"]}
+                    for p in products if p["stock_quantity"] > 0]
+        offset += 110
+
+
 def get_product(product_id):
     """Full product details, or None if there's no such (active) product."""
     try:

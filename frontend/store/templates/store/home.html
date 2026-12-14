@@ -87,21 +87,40 @@
         <h3 class="fx-words">Fits your budget</h3>
         <div class="fx-shot fill end"><img src="{% static 'store/img/features/studio-plan.webp' %}" alt="Room Studio's set for a $600 budget: a sofa, a rug and a floor lamp, totalling $595.60" loading="lazy"></div>
       </li>
-      {% comment %} The preview: the same room empty and furnished by Room Studio, lined up exactly; drag (or use the arrow keys) to compare. {% endcomment %}
-      <li class="fx-tile fx-wide" style="--i:2">
-        <svg class="fx-icon chalk" viewBox="0 0 64 64" aria-hidden="true"><path pathLength="1" d="M6 14 H58 V50 H6 Z"/><path pathLength="1" class="sun" style="--d:.3s" d="M32 10 V54"/><path pathLength="1" class="mint" style="--d:.5s" d="M14 42 L22 32 L28 38 M38 42 V34 C38 31 40 30 42 30 H50 C52 30 54 31 54 34 V42 M36 42 H56"/><path pathLength="1" class="sun" style="--d:.7s" d="M27 32 L24 32 M37 32 L40 32"/></svg>
-        <h3 class="fx-words">Shows a preview</h3>
-        <div class="fx-shot ba">
-          <img src="{% static 'store/img/hero_before.jpg' %}" alt="An empty attic bedroom" width="1200" height="661">
-          <div class="ba-furn"><img src="{% static 'store/img/hero_after.jpg' %}" alt="The same attic bedroom with a bed placed in it by Room Studio's AI preview" width="1200" height="661"></div>
-          <span class="ba-tag empty">Empty</span><span class="ba-tag furn">Furnished</span>
-          <div class="ba-line" aria-hidden="true"><span class="ba-knob">‹›</span></div>
-          <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Slide between the empty room and the furnished room">
-        </div>
+      <li class="fx-tile" style="--i:2">
+        <svg class="fx-icon chalk" viewBox="0 0 64 64" aria-hidden="true"><path pathLength="1" d="M8 12 H56 V52 H8 Z"/><path pathLength="1" class="sun" style="--d:.3s" d="M38 30 H50 V44 H38 Z"/><path pathLength="1" class="mint" style="--d:.5s" d="M16 44 V34 C16 31 18 30 20 30 H26 C28 30 30 31 30 34 V44 M14 44 H32"/><path pathLength="1" class="sun" style="--d:.7s" d="M44 20 V24 M42 22 H46"/></svg>
+        <h3 class="fx-words">Spots what's missing</h3>
+        <div class="fx-shot fill left"><img src="{% static 'store/img/features/studio-missing.webp' %}" alt="Room Studio's list of what a room is missing: a floor lamp, wall art and a side table, each with a reason and a Find one button" loading="lazy"></div>
+      </li>
+      <li class="fx-tile" style="--i:3">
+        <svg class="fx-icon chalk" viewBox="0 0 64 64" aria-hidden="true"><circle pathLength="1" cx="27" cy="27" r="16"/><path pathLength="1" style="--d:.3s" d="M39 39 L54 54"/><path pathLength="1" class="sun" style="--d:.5s" d="M19 27 H35 M27 19 V35"/><path pathLength="1" class="mint" style="--d:.7s" d="M50 8 L58 8 M54 4 V12"/></svg>
+        <h3 class="fx-words">Searches 14 shops</h3>
+        <div class="fx-shot"><img src="{% static 'store/img/features/studio-shops.webp' %}" alt="Room Studio switched to Online shops: it searches IKEA, Wayfair, Structube, Article and 10 more Canadian shops" loading="lazy"></div>
       </li>
     </ul>
   </section>
 </div>
+
+{% comment %} Room Studio's preview, as big as the screen allows: the same room empty and furnished, lined up exactly;
+   drag (or use the arrow keys) to compare. {% endcomment %}
+<section class="fx-preview" data-fx aria-labelledby="fx-preview-h">
+  <div class="fx-head"><h2 id="fx-preview-h">See it in your room</h2><button class="fx-try" type="button" data-open-studio>Try Room Studio ↗</button></div>
+  <p class="fx-preview-note">Drag the handle: the same room, empty and furnished by Room Studio's AI preview. Switch to Night to see it after dark.</p>
+  <div class="fx-shot ba" data-light="day">
+    <img src="{% static 'store/img/room_empty.jpg' %}" alt="An empty bedroom with white walls, light oak floors and a long window band" width="1264" height="848">
+    <div class="ba-furn">
+      <img class="ba-day" src="{% static 'store/img/room_day.jpg' %}" alt="The same bedroom furnished by Room Studio's AI preview: a wood platform bed on a rug, a dresser, a floor lamp, wall art and a plant" width="1264" height="848">
+      <img class="ba-night" src="{% static 'store/img/room_night.jpg' %}" alt="The furnished bedroom at night, with the lamp and wall lights on" width="1264" height="848" loading="lazy">
+    </div>
+    <span class="ba-tag empty">Empty</span><span class="ba-tag furn">Furnished</span>
+    <div class="ba-light" role="group" aria-label="Time of day">
+      <button type="button" data-light-set="day" aria-pressed="true">☀ Day</button>
+      <button type="button" data-light-set="night" aria-pressed="false">☾ Night</button>
+    </div>
+    <div class="ba-line" aria-hidden="true"><span class="ba-knob">‹›</span></div>
+    <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Slide between the empty room and the furnished room">
+  </div>
+</section>
 <script src="{% static 'store/features.js' %}" defer></script>
 
 <div class="section-head"><h2>Shop by category</h2><a href="{% url 'product_list' %}">All products →</a></div>

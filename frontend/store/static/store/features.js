@@ -39,11 +39,16 @@
     };
     const drag = (e) => { const r = frame.getBoundingClientRect(); set(((e.clientX - r.left) / r.width) * 100); };
     frame.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0) return;
+      if (e.button !== 0 || e.target.closest(".ba-light")) return;   // the Day/Night buttons aren't the slider
       takeOver(); frame.setPointerCapture(e.pointerId); drag(e); e.preventDefault();
     });
     frame.addEventListener("pointermove", (e) => { if (frame.hasPointerCapture(e.pointerId)) drag(e); });
-    frame.addEventListener("click", () => range.focus({ preventScroll: true }));
+    frame.addEventListener("click", (e) => { if (!e.target.closest(".ba-light")) range.focus({ preventScroll: true }); });
+    // Day / Night: the furnished side shows the same room after dark (lamps and wall lights on)
+    frame.querySelectorAll("[data-light-set]").forEach((b) => b.addEventListener("click", () => {
+      frame.dataset.light = b.dataset.lightSet;
+      frame.querySelectorAll("[data-light-set]").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+    }));
     range.addEventListener("keydown", takeOver);
     range.addEventListener("input", () => { takeOver(); set(Number(range.value)); });
     set(50);

@@ -22,7 +22,7 @@ colours and sizes is the hard part.
 import io
 import os
 
-from PIL import Image
+from PIL import Image, ImageDraw
 
 from . import vision
 
@@ -50,8 +50,9 @@ TOOL = {
         "required": ["items"]},
 }
 
-TASK = """The first image is an AI-edited photo of a customer's room, {width} x {height} pixels. The other images are photos \
-of the products that were put into it, in this order:
+TASK = """The first image is an AI-edited photo of a customer's room, {width} x {height} pixels. To help you measure, it has \
+a faint grid every 100 pixels, numbered along its top and left edges (the grid is not part of the room). The other images \
+are photos of the products that were put into it, in this order:
 {products}
 
 For every product:
@@ -84,9 +85,28 @@ def sized(jpeg):
     return jpeg, image.width, image.height
 
 
+GRID = 100   # pixels between grid lines
+
+
+def with_grid(jpeg):
+    """The picture with a faint pixel grid and its numbers on the top and left edges: Claude reads positions off the
+    grid much more accurately than it estimates them from the bare picture."""
+    image = Image.open(io.BytesIO(jpeg)).convert("RGB")
+    layer = Image.new("RGBA", image.size, (0, 0, 0, 0))
+    draw = ImageDraw.Draw(layer)
+    for x in range(GRID, image.width, GRID):
+        draw.line([(x, 0), (x, image.height)], fill=(255, 0, 140, 70), width=1)
+        draw.rectangle([x + 1, 0, x + 26, 12], fill=(255, 255, 255, 200)); draw.text((x + 2, 0), str(x), fill=(200, 0, 110, 255))
+    for y in range(GRID, image.height, GRID):
+        draw.line([(0, y), (image.width, y)], fill=(255, 0, 140, 70), width=1)
+        draw.rectangle([0, y + 1, 25, y + 13], fill=(255, 255, 255, 200)); draw.text((1, y + 1), str(y), fill=(200, 0, 110, 255))
+    out = io.BytesIO(); Image.alpha_composite(image.convert("RGBA"), layer).convert("RGB").save(out, "JPEG", quality=90)
+    return out.getvalue()
+
+
 def check_preview(preview_jpeg, items):
     preview_jpeg, width, height = sized(preview_jpeg)
-    content = [vision._photo_block(preview_jpeg)]
+    content = [vision._photo_block(with_grid(preview_jpeg))]
     for it in items:
         content.append(vision._photo_block(it["photo"]))
     content.append({"type": "text", "text": TASK.format(width=width, height=height,

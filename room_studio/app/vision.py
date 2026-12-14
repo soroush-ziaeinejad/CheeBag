@@ -104,7 +104,7 @@ def tools_for(source, planning=False):
     else:
         final = {"name": "recommend_products",
                  "description": "Show the customer product cards next to your answer. Use it whenever you suggest "
-                                "products. Give each a short reason tied to their room (colour, style, free space). At most 6.",
+                                "products. Give each a short reason tied to their room (colour, style, free space), a few words long. At most 10.",
                  "input_schema": {"type": "object", "properties": {"items": PICKS}, "required": ["items"]}}
     return [search, details, final]
 
@@ -132,7 +132,8 @@ Rules:
 - Product previews in the room are made by an image model and are only an impression, not exact sizes."""
 
 PLAN_TASK = """Put together the best set of products {where} for this room, with a total of at most ${budget} CAD\
-{wishes}. Up to {max_items} different products, one of each. The customer wants to use most of the budget: aim for \
+{wishes}. Up to {max_items} different products, one of each, and one per kind of item (never two beds or two sofas). \
+The customer wants to use most of the budget: aim for \
 a total between ${low} and ${budget}. Start with the pieces the room is missing, and choose bigger or better pieces \
 over cheap fillers. Pick items that suit the room's style, colours and free spots and work well together. Search \
 (by category where you can), then call propose_set. If the catalogue can't reach ${low}, propose the fullest set \
@@ -211,7 +212,10 @@ def _loop(conversation, system, tools, on_tool, rounds):
     """The tool loop shared by ask() and plan(). Returns (reply text, tool calls)."""
     tool_calls = []
     for _ in range(rounds):
-        response = client.messages.create(model=MODEL, max_tokens=900, tools=tools, messages=conversation, system=system)
+        # room for a call with 10 products and their reasons
+        response = client.messages.create(model=MODEL, max_tokens=2000, tools=tools, messages=conversation, system=system)
+        if response.stop_reason == "max_tokens":    # cut off mid-answer: a half-written tool call can't be used
+            return None, tool_calls
         if response.stop_reason != "tool_use":
             return "".join(b.text for b in response.content if b.type == "text"), tool_calls
         conversation.append({"role": "assistant", "content": response.content})
@@ -239,7 +243,10 @@ def ask(jpeg_bytes, analysis, messages, selected=(), source="store", spend=lambd
                               lambda name, args: _run_tool(name, args, cards, source, spend), MAX_ROUNDS)
     if reply is None:
         reply = "Sorry, I couldn't finish that. Could you ask in a simpler way?"
-    return {"reply": reply or "Here are some ideas.", "products": cards, "tool_calls": tool_calls}
+    if not reply:      # Claude ended without words: say what happened instead of an empty bubble
+        reply = ("Here are some ideas." if cards else
+                 "Sorry, I couldn't find products for that. Try one kind of item at a time, or use Fit a budget for a whole set.")
+    return {"reply": reply, "products": cards, "tool_calls": tool_calls}
 
 
 def _check_set(args, budget, max_items, low=None):
@@ -268,6 +275,11 @@ def plan(jpeg_bytes, analysis, budget, wishes, max_items, source="store", spend=
     low = (budget * Decimal("0.85")).quantize(Decimal("1"))       # "near the budget": at least 85% of it
     task = PLAN_TASK.format(where=where, budget=budget, low=low, max_items=max_items,
                             wishes=f", with this wish: {wishes}" if wishes else "")
+    if source == "store":
+        # the whole (small) catalogue up front, so a big set doesn't use up the rounds on one search per category
+        lines = [f'{p["product_id"]} | {p["category"]} | {p["name"][:50]} | ${p["price"]}' for p in store.whole_catalogue()]
+        task += ("\n\nThe whole CheeBag catalogue (in stock), as id | category | name | price CAD. You can propose straight "
+                 "from it, without searching:\n" + "\n".join(lines))
     conversation = [{"role": "user", "content": [_photo_block(jpeg_bytes), {"type": "text", "text": task}]}]
     accepted, too_cheap = [], None
 
@@ -287,10 +299,10 @@ def plan(jpeg_bytes, analysis, budget, wishes, max_items, source="store", spend=
     reply, tool_calls = _loop(conversation, system, tools, on_tool, MAX_ROUNDS + 2)
     if not accepted and not too_cheap:
         # out of rounds without a usable set: one last call that has to propose one (no 85% floor this time)
-        response = client.messages.create(model=MODEL, max_tokens=900, tools=tools, messages=conversation, system=system,
+        response = client.messages.create(model=MODEL, max_tokens=2000, tools=tools, messages=conversation, system=system,
                                           tool_choice={"type": "tool", "name": "propose_set"})
-        args = next(b.input for b in response.content if b.type == "tool_use")
-        result, is_error, cards = _check_set(args, budget, max_items)
+        args = next((b.input for b in response.content if b.type == "tool_use"), None)
+        result, is_error, cards = _check_set(args, budget, max_items) if args else (None, True, None)
         tool_calls.append({"tool": "propose_set", "is_error": is_error, "ms": 0})
         if cards and not is_error:
             accepted = cards

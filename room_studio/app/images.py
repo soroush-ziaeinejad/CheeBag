@@ -51,7 +51,10 @@ NEW = (
     "with natural shadows and reflections. Every floor item stands on the floor: all its legs or its base touch "
     "the floor with small contact shadows, and nothing floats, sinks into the floor or passes through a wall. "
     "Match the photo's perspective and the lines of the floor and walls. Judge size from things in the photo: "
-    "a door is about 200 cm tall, a wall outlet about 30 cm above the floor. Do not add any other objects, people or text."
+    "a door is about 200 cm tall, a wall outlet about 30 cm above the floor. "
+    "Keep each product's real proportions as well as its size: a bed is clearly longer than it is wide (a queen bed "
+    "is about 160 cm wide and 210 cm long) with its mattress about 50 cm above the floor, a sofa seat is about 45 cm "
+    "high, a desk or dining table about 75 cm high. Do not add any other objects, people or text."
 
 )
 ADJUST = (
@@ -60,7 +63,17 @@ ADJUST = (
     "Make only these changes to the preview:{changes}\n"
     "Keep everything else exactly as it is: the room, the other products, the lighting and the camera angle. "
     "Keep each product's shape and details the same as in its photo{colour_rule}. "
+    "Every product appears exactly once: a moved product is taken away from its old spot, never copied. "
     "Do not add any other objects, people or text."
+)
+
+ADD = (
+    "The first image is a preview of a customer's room that already shows some products from our store. "
+    "Add the next {count} product(s) to it, in this order: {names}.{changes}\n"
+    "Keep everything already in the picture exactly as it is: the room, the products that are already there (do not "
+    "move, remove or copy them), the lighting and the camera angle. Keep each new product's shape, details and colours "
+    "the same as in its photo, at a realistic size and with its real proportions, with natural shadows. Every floor item "
+    "stands on the floor and nothing floats or passes through a wall. Do not add any other objects, people or text."
 )
 
 LIGHT = {
@@ -80,6 +93,14 @@ def where(x, y):
 def prompt(items, note, adjusting):
     names = "; ".join(f"{i}) {item['name']}" for i, item in enumerate(items, 1))
     changes = []
+    if adjusting and items and all(item.get("add") for item in items):
+        # the second part of a big preview: these products go into a picture that already has the first ones
+        for i, item in enumerate(items, 1):
+            size = f", {item['size']}" if item.get("size") else ""
+            spot = (f"{item['placement']}, {where(item['x'], item['y'])}" if item.get("placement") and item.get("x") is not None
+                    else where(item["x"], item["y"]) if item.get("x") is not None else "where it would naturally be used")
+            changes.append(f"Add product {i} ({item['name']}{size}) {spot}.")
+        return ADD.format(count=len(items), names=names, changes="".join(f"\n- {c}" for c in changes))
     for i, item in enumerate(items, 1):
         if item.get("remove"):
             changes.append(f"Remove product {i} ({item['name']}) from the picture and fill its space so the room looks natural.")
@@ -87,7 +108,13 @@ def prompt(items, note, adjusting):
         if item.get("fix"):
             changes.append(f"Fix product {i} ({item['name']}{', ' + item['size'] if item.get('size') else ''}): {item['fix']}.")
         size = f", {item['size']}" if item.get("size") else ""
-        if item.get("placement") and item.get("x") is not None:
+        if adjusting and item.get("x") is not None and item.get("y") is not None:
+            # a move: say where it is now, so the model takes it away from there instead of adding a second one
+            now = f" It is now {where(item['from_x'], item['from_y'])}." if item.get("from_x") is not None else ""
+            changes.append(f"Move product {i} ({item['name']}{size}).{now} Take it away from there and fill that space so "
+                           f"the room looks natural (the floor or wall that was behind it), then put it "
+                           f"{where(item['x'], item['y'])}. Afterwards it appears only once in the picture.")
+        elif item.get("placement") and item.get("x") is not None:
             changes.append(f"Place product {i} ({item['name']}{size}) {item['placement']}, {where(item['x'], item['y'])}.")
         elif item.get("x") is not None and item.get("y") is not None:
             changes.append(f"Place product {i} ({item['name']}{size}) {where(item['x'], item['y'])}.")

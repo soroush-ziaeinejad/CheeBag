@@ -31,7 +31,7 @@
 
 /* Room Studio's preview: the same room empty and furnished, with a slider (features.js) */
 .fx-wide { grid-column:span 2; }
-.fx-shot.ba { aspect-ratio:1200 / 661; cursor:ew-resize; touch-action:pan-y; user-select:none; -webkit-user-select:none; --p:50; }
+.fx-shot.ba { aspect-ratio:1264 / 848; cursor:ew-resize; touch-action:pan-y; user-select:none; -webkit-user-select:none; --p:50; }
 .fx-tile:hover .fx-shot.ba, .drawn .fx-tile:hover .fx-shot.ba { transform:none; }
 .fx-shot.ba img { object-fit:cover; pointer-events:none; -webkit-user-drag:none; }
 .ba-furn { position:absolute; inset:0; clip-path:inset(0 0 0 calc(var(--p) * 1%)); }
@@ -43,7 +43,7 @@
 .ba-knob { position:absolute; top:50%; left:0; width:42px; height:42px; margin:-21px 0 0 -21px; border-radius:50%; display:grid; place-items:center;
            background:#fff; color:#161718; font-size:17px; font-weight:800; letter-spacing:5px; text-indent:5px; box-shadow:0 5px 18px rgba(0,0,0,.35); }
 .ba-range { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
-.fx-shot.ba:focus-within .ba-knob { outline:3px solid #f3c35b; outline-offset:3px; }
+.fx-shot.ba:has(.ba-range:focus-visible) .ba-knob { outline:3px solid #f3c35b; outline-offset:3px; }   /* keyboard focus on the slider only */
 
 /* wide screens: the whole board fits in the first view, without scrolling (features.js measures where it starts) */
 @media (min-width: 1101px) and (min-height: 600px) {
@@ -80,4 +80,31 @@
   .chalk * { stroke-dashoffset:0 !important; transition:none !important; }
   .fx-icon { opacity:1; }
   .fx-words, .fx-shot { opacity:1 !important; transform:none !important; transition:none !important; }
+}
+
+/* Room Studio's preview: its own band under the board, as big as the screen allows (no cropping) */
+.fx-preview { position:relative; display:grid; gap:12px; margin-top:22px; padding:22px 26px 26px; border-radius:30px; color:#eef0ea;
+              background:linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.015));
+              border:1px dashed rgba(238,240,234,.22); }   /* the same board as above (theme_board.css .fx) */
+.fx-preview-note { margin:-4px 0 4px; font-size:14px; color:#b9c4bc; }
+.fx-preview .fx-shot.ba { flex:none; aspect-ratio:1264 / 848; width:min(100%, calc((100svh - 150px) * 1264 / 848)); justify-self:center;
+                          border-radius:18px; }
+.fx-preview .ba-tag { top:14px; padding:6px 14px; font-size:14px; }
+.fx-preview .ba-tag.empty { left:14px; } .fx-preview .ba-tag.furn { right:14px; }
+.fx-preview .ba-knob { width:54px; height:54px; margin:-27px 0 0 -27px; font-size:20px; }
+.fx-preview.drawn .fx-shot { transition-delay:.15s; }
+/* day and night: the furnished side crossfades between the two pictures */
+.ba-furn .ba-night { opacity:0; transition:opacity .45s; }
+.fx-shot.ba[data-light="night"] .ba-night { opacity:1; }
+.ba-light { position:absolute; right:14px; bottom:14px; z-index:5; display:flex; gap:2px; padding:3px; border-radius:999px;
+            background:rgba(22,23,24,.72); backdrop-filter:blur(6px); cursor:default; }
+.ba-light button { min-height:0; padding:6px 14px; border:0; border-radius:999px; background:transparent; color:#fff;
+                   font-size:13.5px; font-weight:700; box-shadow:none; cursor:pointer; }
+.ba-light button[aria-pressed="true"] { background:#fff; color:#161718; }
+.ba-light button:focus-visible { outline:3px solid #f3c35b; outline-offset:2px; }
+@media (max-width: 600px) {
+  .fx-preview { padding:20px 0 0; border-radius:22px; overflow:hidden; }
+  .fx-preview .fx-head, .fx-preview-note { padding:0 18px; }
+  .fx-preview .fx-shot.ba { width:100%; border-radius:0; }
+  .ba-light { right:10px; bottom:10px; } .ba-light button { padding:5px 11px; font-size:12.5px; }
 }
