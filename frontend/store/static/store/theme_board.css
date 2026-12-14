@@ -226,6 +226,13 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 .st-undo:hover { background:rgba(255,255,255,.06); border-color:var(--ink); }
 .st-adj { background:var(--card-2); border-color:var(--line); }
 .st-banner { background:var(--card-2); color:var(--ink); border-color:var(--line-2); }
+/* Room Studio notices sit over the room photo while scrolling: solid backgrounds (a tint over the card colour) so the
+   photo doesn't show through, and light text that reads on the dark board */
+.st-banner { box-shadow:0 10px 28px rgba(0,0,0,.5); }
+.st-banner.warn, .st-banner.limit { background:linear-gradient(var(--warning-soft), var(--warning-soft)), var(--card-2); color:var(--warning-ink); border-color:var(--warning-line); }
+.st-banner.error { background:linear-gradient(var(--danger-soft), var(--danger-soft)), var(--card-2); color:#f6b8b0; border-color:var(--danger-line); }
+.st-banner-x { color:inherit; }
+.st-banner-x:hover { background:rgba(255,255,255,.08); }
 .st-warn { background:var(--warning-soft); color:var(--warning-ink); border-color:var(--warning-line); }
 .st-quick { background:var(--card-2); color:var(--ink); border-color:var(--line-2); box-shadow:0 14px 34px rgba(0,0,0,.5); }
 .st-photo { background:var(--card-2); }

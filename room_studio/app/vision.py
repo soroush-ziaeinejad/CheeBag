@@ -99,7 +99,7 @@ def tools_for(source, planning=False):
         final = {"name": "propose_set",
                  "description": "Propose the set of products for the room. The real prices are added up for you: if the "
                                 "total is over the budget, or an id doesn't exist, you get an error and must propose "
-                                "again. Up to 6 different products, one of each, each with a short reason tied to the room.",
+                                "again. Up to 10 different products, one of each, each with a short reason tied to the room.",
                  "input_schema": {"type": "object", "properties": {"items": {**PICKS, "minItems": 1}}, "required": ["items"]}}
     else:
         final = {"name": "recommend_products",
@@ -135,8 +135,8 @@ PLAN_TASK = """Put together the best set of products {where} for this room, with
 {wishes}. Up to {max_items} different products, one of each. The customer wants to use most of the budget: aim for \
 a total between ${low} and ${budget}. Start with the pieces the room is missing, and choose bigger or better pieces \
 over cheap fillers. Pick items that suit the room's style, colours and free spots and work well together. Search \
-(by category where you can), then call propose_set. When the set is accepted, reply with two or three short \
-sentences on why it works."""
+(by category where you can), then call propose_set. If the catalogue can't reach ${low}, propose the fullest set \
+you can instead of searching on. When the set is accepted, reply with two or three short sentences on why it works."""
 
 
 def _photo_block(jpeg_bytes):
@@ -181,7 +181,7 @@ def _details(it):
 def _pick(args, cards):
     """Turn Claude's picks into cards, checking each id really exists. Returns the ids that didn't."""
     missing = []
-    for pick in args.get("items", [])[:6]:
+    for pick in args.get("items", [])[:10]:
         it = catalog.item(pick.get("product_id"))
         if it is None:
             missing.append(pick.get("product_id"))
@@ -283,8 +283,18 @@ def plan(jpeg_bytes, analysis, budget, wishes, max_items, source="store", spend=
         return _run_tool(name, args, [], source, spend)
 
     # a couple of extra rounds in case a set has to be fixed
-    reply, tool_calls = _loop(conversation, _system(analysis, source), tools_for(source, planning=True),
-                              on_tool, MAX_ROUNDS + 2)
+    system, tools = _system(analysis, source), tools_for(source, planning=True)
+    reply, tool_calls = _loop(conversation, system, tools, on_tool, MAX_ROUNDS + 2)
+    if not accepted and not too_cheap:
+        # out of rounds without a usable set: one last call that has to propose one (no 85% floor this time)
+        response = client.messages.create(model=MODEL, max_tokens=900, tools=tools, messages=conversation, system=system,
+                                          tool_choice={"type": "tool", "name": "propose_set"})
+        args = next(b.input for b in response.content if b.type == "tool_use")
+        result, is_error, cards = _check_set(args, budget, max_items)
+        tool_calls.append({"tool": "propose_set", "is_error": is_error, "ms": 0})
+        if cards and not is_error:
+            accepted = cards
+            reply = "This is the fullest set I could put together for that budget from what's available."
     accepted = accepted or too_cheap or []
     return {"reply": reply or ("Here's a set that suits your room." if accepted else
                                "Sorry, I couldn't put a set together for that budget. Try a different amount."),

@@ -32,7 +32,7 @@ class ImageError(Exception):
     pass
 
 
-MAX_ITEMS = 6   # image models get less faithful with more objects in one picture
+MAX_ITEMS = 10   # image models get less faithful with more objects in one picture
 
 # colours a customer can pick for an item (a fixed list, so only these words reach the prompt)
 COLOURS = {"black": (30, 30, 32), "white": (240, 240, 236), "grey": (140, 140, 140), "beige": (214, 196, 166),

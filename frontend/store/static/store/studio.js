@@ -1,5 +1,5 @@
 // Room studio, on its own page (studio_full.html). On store pages this file only opens that page in another tab.
-// Upload a room photo -> CHEE describes it -> choose up to 6 products (or let CHEE pick a set for a budget)
+// Upload a room photo -> CHEE describes it -> choose up to 10 products (or let CHEE pick a set for a budget)
 // -> see them in the room -> drag them / recolour them and update the preview -> ask about the room.
 // Everything shown here is built with textContent (never HTML from the model or the server).
 (() => {
@@ -12,7 +12,7 @@
   const csrf = () => (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "";
   const roomUrl = (what) => studio.dataset.uploadUrl.replace(/upload\/$/, `rooms/${state.room}/${what}/`);
   const MAX_BYTES = 8 * 1024 * 1024;
-  const MAX_ITEMS = 6;          // the same limit as the service: more objects make previews less faithful
+  const MAX_ITEMS = 10;          // the same limit as the service: more objects make previews less faithful
   // the same colour names the service accepts (room_studio/app/images.py COLOURS)
   const COLOURS = ["black", "white", "grey", "beige", "brown", "red", "pink", "orange", "yellow", "sage green",
                    "green", "teal", "blue", "navy", "purple", "gold", "silver", "copper"];
