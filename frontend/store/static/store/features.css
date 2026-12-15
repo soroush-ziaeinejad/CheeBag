@@ -15,8 +15,9 @@
 .fx-try:focus-visible { outline:3px solid #f3c35b; outline-offset:3px; }
 
 .fx-grid { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:24px; }
-.fx-tile { display:flex; flex-direction:column; gap:10px; min-width:0; }
-.fx-icon { width:58px; height:58px; overflow:visible; opacity:0; }   /* hidden until drawn: no chalk specks */
+.fx-tile { display:grid; grid-template-columns:auto minmax(0, 1fr); grid-template-rows:auto minmax(0, 1fr); align-items:center; gap:10px; min-width:0; }
+.fx-tile .fx-shot { grid-column:1 / -1; align-self:stretch; }   /* the sketch sits beside its words, the screenshot gets the rest */
+.fx-icon { width:40px; height:40px; overflow:visible; opacity:0; }   /* hidden until drawn: no chalk specks */
 .drawn .fx-icon { opacity:1; }
 .fx-words { margin:0; font:750 18px/1.2 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; letter-spacing:-.2px; color:#fff;
             opacity:0; transform:translateY(5px); }
@@ -52,7 +53,7 @@
   .fx-row { grid-template-rows:auto minmax(0, 1fr); min-height:0; gap:10px; }
   .fx-grid { min-height:0; grid-template-rows:minmax(0, 1fr); gap:20px; }
   .fx-tile { min-height:0; gap:6px; }
-  .fx-icon { width:38px; height:38px; }
+  .fx-icon { width:32px; height:32px; }
   .fx-words { font-size:16px; }
   .fx-shot, .fx-shot.ba { flex:1; min-height:0; aspect-ratio:auto; }
 }
@@ -83,7 +84,7 @@
 }
 
 /* Room Studio's preview: its own band under the board, as big as the screen allows (no cropping) */
-.fx-preview { position:relative; display:grid; gap:12px; margin-top:22px; padding:22px 26px 26px; border-radius:30px; color:#eef0ea;
+.fx-preview { position:relative; display:grid; gap:12px; margin-top:64px; scroll-margin-top:64px; padding:22px 26px 26px; border-radius:30px; color:#eef0ea;
               background:linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.015));
               border:1px dashed rgba(238,240,234,.22); }   /* the same board as above (theme_board.css .fx) */
 .fx-preview-note { margin:-4px 0 4px; font-size:14px; color:#b9c4bc; }
@@ -108,3 +109,17 @@
   .fx-preview .fx-shot.ba { width:100%; border-radius:0; }
   .ba-light { right:10px; bottom:10px; } .ba-light button { padding:5px 11px; font-size:12.5px; }
 }
+
+/* after the Room Studio row: a chalk arrow drawn down off the board, with a handwritten "now see it" (OFL font, fonts/) */
+@font-face { font-family:"Caveat"; src:url("fonts/caveat-latin-600-normal.woff2") format("woff2"); font-weight:600; font-display:swap; }
+html:has(.fx-next) { scroll-behavior:smooth; }
+.fx-next { position:absolute; right:7%; bottom:-62px; z-index:6; display:flex; align-items:flex-end; gap:2px; text-decoration:none; color:#f3c35b; }
+.fx-next svg { width:84px; height:84px; overflow:visible; transition:transform .25s; }
+.fx-next .chalk path { stroke-width:3.4; }
+.fx-next-words { margin-bottom:4px; font:600 27px/1 "Caveat", "Segoe Print", "Bradley Hand", cursive; white-space:nowrap; opacity:0; transform:translateY(4px); }
+.drawn .fx-next-words { opacity:1; transform:none; transition:opacity .5s calc(var(--i, 0) * .22s + .7s), transform .5s calc(var(--i, 0) * .22s + .7s); }
+.fx-next:hover { color:#f6d27e; } .fx-next:hover svg { transform:translateY(4px); }
+.fx-next:hover .chalk .sun { stroke:#f6d27e; }
+.fx-next:focus-visible { outline:3px solid #f3c35b; outline-offset:4px; border-radius:8px; }
+@media (max-width: 600px) { .fx-next { right:18px; bottom:-58px; } .fx-next svg { width:70px; height:70px; } .fx-next-words { font-size:24px; } }
+@media (prefers-reduced-motion: reduce) { html:has(.fx-next) { scroll-behavior:auto; } .fx-next-words { opacity:1; transform:none; } }
