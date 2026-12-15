@@ -20,6 +20,7 @@
       p = Math.max(0, Math.min(100, v));
       frame.style.setProperty("--p", p.toFixed(2)); range.value = String(Math.round(p));
       range.setAttribute("aria-valuetext", `${Math.round(100 - p)}% of the room shows furnished`);
+      frame.querySelectorAll(".fx-pin").forEach((pin) => { pin.hidden = parseFloat(pin.style.getPropertyValue("--x")) < p - 1.5; });   // dots only on the furnished side
     };
     const glide = (to, ms) => new Promise((ok) => {
       const from = p, t0 = performance.now();
@@ -39,11 +40,11 @@
     };
     const drag = (e) => { const r = frame.getBoundingClientRect(); set(((e.clientX - r.left) / r.width) * 100); };
     frame.addEventListener("pointerdown", (e) => {
-      if (e.button !== 0 || e.target.closest(".ba-light")) return;   // the Day/Night buttons aren't the slider
+      if (e.button !== 0 || e.target.closest(".ba-light, .fx-pin")) return;   // the Day/Night buttons and the dots aren't the slider
       takeOver(); frame.setPointerCapture(e.pointerId); drag(e); e.preventDefault();
     });
     frame.addEventListener("pointermove", (e) => { if (frame.hasPointerCapture(e.pointerId)) drag(e); });
-    frame.addEventListener("click", (e) => { if (!e.target.closest(".ba-light")) range.focus({ preventScroll: true }); });
+    frame.addEventListener("click", (e) => { if (!e.target.closest(".ba-light, .fx-pin")) range.focus({ preventScroll: true }); });
     // Day / Night: the furnished side shows the same room after dark (lamps and wall lights on)
     frame.querySelectorAll("[data-light-set]").forEach((b) => b.addEventListener("click", () => {
       frame.dataset.light = b.dataset.lightSet;
@@ -62,4 +63,61 @@
     if (e.isIntersecting) { drawn(e.target); io.unobserve(e.target); }
   }), { threshold: .25 });
   rows.forEach((r) => io.observe(r));
+
+  // the dots on the preview photo, like Room Studio's: hover or tap one for its popup (colour list, Remove), drag it to
+  // move it. Nothing is redrawn here; each change is counted on an Update button like the app's, which opens Room Studio.
+  const pins = document.querySelector("[data-pins]"), update = document.querySelector("[data-update]");
+  if (pins && update) {
+    const COLOURS = ["black", "white", "grey", "beige", "brown", "red", "pink", "orange", "yellow", "sage green",
+                     "green", "teal", "blue", "navy", "purple", "gold", "silver", "copper"];
+    const SUITS = ["sage green", "beige"];                 // this room's suggestions, marked ✦ as in the app
+    const cap = (t) => t[0].toUpperCase() + t.slice(1);
+    const counts = () => {
+      const all = [...pins.querySelectorAll(".fx-pin")];
+      const n = (f) => all.filter(f).length;
+      const parts = [["move", n((p) => p.classList.contains("moved") && !p.classList.contains("removing"))],
+                     ["recolour", n((p) => p.dataset.colour && !p.classList.contains("removing"))],
+                     ["remove", n((p) => p.classList.contains("removing"))]].filter(([, k]) => k);
+      update.hidden = !parts.length;
+      update.textContent = `Update preview · ${parts.map(([w, k]) => `${w} ${k}`).join(", ")} ↗`;
+      update.title = "Opens Room Studio, where your own room photo is redrawn with the changes";
+    };
+    pins.querySelectorAll(".fx-pin").forEach((pin, i) => {
+      const dot = document.createElement("button"); dot.type = "button"; dot.className = "fx-dot"; dot.textContent = String(i + 1);
+      dot.setAttribute("aria-label", `${i + 1}: ${pin.dataset.name}. Drag to move it; open for colour and Remove`);
+      const pop = document.createElement("div"); pop.className = "fx-pop";
+      const name = document.createElement("b"); name.textContent = pin.dataset.name;
+      const select = document.createElement("select"); select.setAttribute("aria-label", `Colour for ${pin.dataset.name}`);
+      const group = (label, list) => { const g = document.createElement("optgroup"); g.label = label;
+        list.forEach(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; g.append(o); }); select.append(g); };
+      group("Available", [["", "Original (as sold)"]]);
+      group("AI preview · suits your room", SUITS.map((c) => [c, `${cap(c)} ✦`]));
+      group("AI preview · other colours", COLOURS.filter((c) => !SUITS.includes(c)).map((c) => [c, cap(c)]));
+      select.addEventListener("change", () => { pin.dataset.colour = select.value; counts(); });
+      const x = document.createElement("button"); x.type = "button"; x.className = "fx-x"; x.textContent = "× Remove";
+      x.addEventListener("click", () => { const off = pin.classList.toggle("removing"); x.textContent = off ? "↶ Undo remove" : "× Remove"; counts(); });
+      const hint = document.createElement("small"); hint.textContent = "Drag the dot to move it.";
+      pop.append(name, select, x, hint); pin.append(dot, pop);
+      const y = parseFloat(pin.style.getPropertyValue("--y")), px = parseFloat(pin.style.getPropertyValue("--x"));
+      pin.classList.toggle("below", y < 45); pin.classList.toggle("left", px > 75); pin.classList.toggle("right", px < 25);
+      // drag: the dot follows the pointer inside the photo
+      dot.addEventListener("pointerdown", (e) => {
+        if (e.button > 0) return;
+        e.stopPropagation(); dot.setPointerCapture(e.pointerId); pin.classList.add("drag");
+        const start = [e.clientX, e.clientY]; let moved = false;
+        const move = (ev) => {
+          if (Math.hypot(ev.clientX - start[0], ev.clientY - start[1]) < 4 && !moved) return;
+          moved = true;
+          const r = frame.getBoundingClientRect();
+          pin.style.setProperty("--x", Math.max(2, Math.min(98, (ev.clientX - r.left) / r.width * 100)).toFixed(1));
+          pin.style.setProperty("--y", Math.max(4, Math.min(96, (ev.clientY - r.top) / r.height * 100)).toFixed(1));
+        };
+        const up = () => {
+          dot.removeEventListener("pointermove", move); dot.removeEventListener("pointerup", up); dot.removeEventListener("pointercancel", up);
+          pin.classList.remove("drag"); if (moved) { pin.classList.add("moved"); counts(); }
+        };
+        dot.addEventListener("pointermove", move); dot.addEventListener("pointerup", up); dot.addEventListener("pointercancel", up);
+      });
+    });
+  }
 })();

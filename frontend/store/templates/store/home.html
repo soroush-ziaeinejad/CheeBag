@@ -90,7 +90,9 @@
       <li class="fx-tile" style="--i:2">
         <svg class="fx-icon chalk" viewBox="0 0 64 64" aria-hidden="true"><circle pathLength="1" cx="27" cy="27" r="16"/><path pathLength="1" style="--d:.3s" d="M39 39 L54 54"/><path pathLength="1" class="sun" style="--d:.5s" d="M19 27 H35 M27 19 V35"/><path pathLength="1" class="mint" style="--d:.7s" d="M50 8 L58 8 M54 4 V12"/></svg>
         <h3 class="fx-words">Searches 14 shops</h3>
-        <div class="fx-shot" style="background:#151a18"><img src="{% static 'store/img/features/studio-shops-list.webp' %}" alt="Room Studio's list of online shops to search, each with a checkbox: IKEA, Wayfair, Structube, Article, EQ3, Walmart, Best Buy, Amazon.ca, Canadian Tire, The Home Depot, HomeSense, CB2, West Elm and Crate &amp; Barrel" loading="lazy"></div>
+        <div class="fx-shot fx-shops"><ul aria-label="Online shops Room Studio searches">
+          <li>IKEA</li><li>Amazon.ca</li><li>Wayfair</li><li>Structube</li><li>Article</li><li>EQ3</li><li class="more">+ 8 more</li>
+        </ul></div>
       </li>
       <li class="fx-tile" style="--i:3">
         <svg class="fx-icon chalk" viewBox="0 0 64 64" aria-hidden="true"><path pathLength="1" d="M14 12 H50 V58 H14 Z"/><path pathLength="1" style="--d:0.2s" d="M25 7 H39 V16 H25 Z"/><path pathLength="1" class="sun" style="--d:0.4s" d="M21 29 L25 33 L31 26 M21 44 L25 48 L31 41"/><path pathLength="1" class="mint" style="--d:0.6s" d="M36 30 H44 M36 45 H44"/></svg>
@@ -116,6 +118,14 @@
       <img class="ba-day" src="{% static 'store/img/room_day.jpg' %}" alt="The same bedroom furnished by Room Studio's AI preview: a wood platform bed on a rug, a dresser, a floor lamp, wall art and a plant" width="1264" height="848">
       <img class="ba-night" src="{% static 'store/img/room_night.jpg' %}" alt="The furnished bedroom at night, with the lamp and wall lights on" width="1264" height="848" loading="lazy">
     </div>
+    <div class="fx-pins" data-pins>   <!-- dots like Room Studio's: hover, drag, recolour or remove (features.js) -->
+      <div class="fx-pin" style="--x:49.8; --y:66" data-name="Platform bed"></div>
+      <div class="fx-pin" style="--x:49; --y:88" data-name="Shag rug"></div>
+      <div class="fx-pin" style="--x:87; --y:63.7" data-name="Six-drawer dresser"></div>
+      <div class="fx-pin" style="--x:49.4; --y:40" data-name="Framed wall art"></div>
+      <div class="fx-pin" style="--x:27.8; --y:40.7" data-name="Floor lamp"></div>
+      <div class="fx-pin" style="--x:15; --y:61" data-name="Monstera plant"></div>
+    </div>
     <span class="ba-tag empty">Empty</span><span class="ba-tag furn">Furnished</span>
     <div class="ba-light" role="group" aria-label="Time of day">
       <button type="button" data-light-set="day" aria-pressed="true">☀ Day</button>
@@ -123,6 +133,10 @@
     </div>
     <div class="ba-line" aria-hidden="true"><span class="ba-knob">‹›</span></div>
     <input class="ba-range" type="range" min="0" max="100" value="50" aria-label="Slide between the empty room and the furnished room">
+  </div>
+  <div class="fx-edits">
+    <p class="fx-edits-h">try it, these are Room Studio's own dots: <b>hover</b> one, <b>drag</b> it, <b>recolour</b> or <b>remove</b> it</p>
+    <button class="fx-update" type="button" data-open-studio data-update hidden></button>
   </div>
 </section>
 <script src="{% static 'store/features.js' %}" defer></script>

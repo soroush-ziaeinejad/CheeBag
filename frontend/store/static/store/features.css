@@ -9,9 +9,9 @@
 .fx-head { display:flex; align-items:center; gap:14px; }
 .fx-head h2 { margin:0; font:800 13px/1 -apple-system, "Segoe UI", Roboto, sans-serif; letter-spacing:.18em; text-transform:uppercase; color:#cfd6cf; }
 .fx-head::after { content:""; order:2; flex:1; height:1px; background:repeating-linear-gradient(90deg, rgba(238,240,234,.25) 0 6px, transparent 6px 12px); }
-.fx-try { order:3; display:inline-flex; align-items:center; gap:6px; min-height:34px; padding:5px 14px; border-radius:999px; border:1px solid rgba(238,240,234,.35);
-          background:transparent; color:#fff; font-size:13px; font-weight:650; box-shadow:none; }
-.fx-try:hover { background:#eef0ea; color:#18201d; border-color:#eef0ea; }
+.fx-try { order:3; display:inline-flex; align-items:center; gap:6px; min-height:34px; padding:5px 14px; border-radius:999px; border:1px solid #f3c35b;
+          background:#f3c35b; color:#141a18; font-size:13px; font-weight:700; box-shadow:none; }
+.fx-try:hover { background:#f6d27e; color:#141a18; border-color:#f6d27e; }
 .fx-try:focus-visible { outline:3px solid #f3c35b; outline-offset:3px; }
 
 .fx-grid { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(4, minmax(0, 1fr)); gap:24px; }
@@ -48,7 +48,7 @@
 
 /* wide screens: the whole board fits in the first view, without scrolling (features.js measures where it starts) */
 @media (min-width: 1101px) and (min-height: 600px) {
-  .fx { height:calc(100svh - var(--fx-top, 160px) - 16px); min-height:540px; grid-template-rows:minmax(0, 1fr) minmax(0, 1fr);
+  .fx { height:calc(100svh - var(--fx-top, 160px) - 84px); min-height:460px;   /* room under it for the chalk arrow */ grid-template-rows:minmax(0, 1fr) minmax(0, 1fr);
         gap:18px; padding:20px 26px 22px; }
   .fx-row { grid-template-rows:auto minmax(0, 1fr); min-height:0; gap:10px; }
   .fx-grid { min-height:0; grid-template-rows:minmax(0, 1fr); gap:20px; }
@@ -113,7 +113,7 @@
 /* after the Room Studio row: a chalk arrow drawn down off the board, with a handwritten "now see it" (OFL font, fonts/) */
 @font-face { font-family:"Caveat"; src:url("fonts/caveat-latin-600-normal.woff2") format("woff2"); font-weight:600; font-display:swap; }
 html:has(.fx-next) { scroll-behavior:smooth; }
-.fx-next { position:absolute; right:7%; bottom:-62px; z-index:6; display:flex; align-items:flex-end; gap:2px; text-decoration:none; color:#f3c35b; }
+.fx-next { position:absolute; right:190px; bottom:-62px; z-index:6; display:flex; align-items:flex-end; gap:2px; text-decoration:none; color:#f3c35b; }
 .fx-next svg { width:84px; height:84px; overflow:visible; transition:transform .25s; }
 .fx-next .chalk path { stroke-width:3.4; }
 .fx-next-words { margin-bottom:4px; font:600 27px/1 "Caveat", "Segoe Print", "Bradley Hand", cursive; white-space:nowrap; opacity:0; transform:translateY(4px); }
@@ -123,3 +123,53 @@ html:has(.fx-next) { scroll-behavior:smooth; }
 .fx-next:focus-visible { outline:3px solid #f3c35b; outline-offset:4px; border-radius:8px; }
 @media (max-width: 600px) { .fx-next { right:18px; bottom:-58px; } .fx-next svg { width:70px; height:70px; } .fx-next-words { font-size:24px; } }
 @media (prefers-reduced-motion: reduce) { html:has(.fx-next) { scroll-behavior:auto; } .fx-next-words { opacity:1; transform:none; } }
+
+/* on the preview photo: Room Studio's numbered dots. Hover (or tap) one for its popup with the colour list and Remove,
+   drag it to move it. Each change is counted on an Update button like the app's, which opens Room Studio. */
+.fx-pins { position:absolute; inset:0; z-index:5; pointer-events:none; }
+.fx-pin { position:absolute; left:calc(var(--x) * 1%); top:calc(var(--y) * 1%); pointer-events:auto; }
+.fx-pin[hidden] { display:none; }
+.fx-dot { position:absolute; left:-12px; top:-12px; width:24px; height:24px; min-height:0; padding:0; border-radius:50%; display:grid; place-items:center;
+          border:2px solid #fff; background:rgba(255,255,255,.9); color:#161718; font:800 11px/1 -apple-system, "Segoe UI", sans-serif; cursor:grab; touch-action:none;
+          box-shadow:0 0 0 4px rgba(255,255,255,.35), 0 0 14px 4px rgba(255,255,255,.75), 0 1px 4px rgba(0,0,0,.45); animation:fx-glow 2.4s ease-in-out infinite; }
+.fx-dot:hover, .fx-pin.on .fx-dot { background:#fff; transform:scale(1.15); }
+.fx-pin.drag .fx-dot { cursor:grabbing; animation:none; }
+.fx-pin.moved .fx-dot { border-color:#f3c35b; }
+.fx-pin.removing .fx-dot { border-color:#d9534a; background:rgba(255,255,255,.55); text-decoration:line-through; }
+@keyframes fx-glow { 50% { box-shadow:0 0 0 7px rgba(255,255,255,.12), 0 0 20px 7px rgba(255,255,255,.55), 0 1px 4px rgba(0,0,0,.45); } }
+.fx-pop { position:absolute; left:0; bottom:21px; transform:translateX(-50%); display:none; width:170px; padding:8px; border-radius:12px; background:#fff; color:#161718;
+          box-shadow:0 8px 24px rgba(0,0,0,.35); font-size:12px; line-height:1.3; text-align:left; }
+.fx-pop::after { content:""; position:absolute; left:0; right:0; top:100%; height:9px; }   /* lets the pointer travel from the dot up to the popup */
+.fx-pin.below .fx-pop { bottom:auto; top:21px; } .fx-pin.below .fx-pop::after { top:auto; bottom:100%; }
+.fx-pin.left .fx-pop { transform:translateX(-85%); } .fx-pin.right .fx-pop { transform:translateX(-15%); }
+.fx-pin:hover .fx-pop, .fx-pin:focus-within .fx-pop, .fx-pin.drag .fx-pop { display:block; }
+.fx-pop b { display:block; font-weight:700; margin-bottom:6px; }
+.fx-pop select { width:100%; min-height:0; padding:5px 6px; border-radius:8px; border:1px solid #d8d4cc; background:#fff; color:#161718; font-size:12px; }
+.fx-pop .fx-x { display:block; width:100%; min-height:0; margin-top:6px; padding:5px 8px; border-radius:8px; border:1px solid #f1c9c4; background:#fbe9e7; color:#c2473b;
+                font-size:12px; font-weight:650; box-shadow:none; cursor:pointer; }
+.fx-pop .fx-x:hover { background:#d9534a; color:#fff; }
+.fx-pin.removing .fx-x { background:transparent; color:#161718; border-color:#d8d4cc; }
+.fx-pop small { display:block; margin-top:6px; color:#5f6664; }
+/* under the photo: the try-it line and the Update button */
+.fx-edits { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px 16px; margin-top:8px;
+            width:min(100%, calc((100svh - 150px) * 1264 / 848)); justify-self:center; }
+.fx-edits-h { margin:0; font:600 25px/1.1 "Caveat", "Segoe Print", "Bradley Hand", cursive; color:#b9c4bc; }
+.fx-edits-h b { font-weight:600; color:#f3c35b; }
+.fx-update { display:inline-flex; align-items:center; gap:6px; min-height:36px; padding:6px 16px; border-radius:999px; border:0; background:#f3c35b; color:#141a18;
+             font-size:13.5px; font-weight:700; cursor:pointer; animation:fx-in .35s ease-out; }
+.fx-update:hover { background:#f6d27e; }
+.fx-update[hidden] { display:none; }
+@keyframes fx-in { from { opacity:0; transform:translateY(6px); } }
+@media (max-width: 600px) { .fx-edits { width:auto; justify-self:stretch; padding:0 18px 18px; } .fx-edits-h { font-size:22px; } .fx-pop { width:150px; } }
+@media (prefers-reduced-motion: reduce) { .fx-dot, .fx-update { animation:none; } }
+
+/* "Searches 14 shops": the names themselves, big enough to read, instead of a screenshot */
+.fx-shot.fx-shops { display:grid; align-content:center; padding:14px 16px; }
+.fx-shops ul { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px 12px; }
+.fx-shops li { display:flex; align-items:center; gap:9px; min-width:0; padding:8px 10px; border-radius:10px; border:1px solid rgba(238,240,234,.14);
+               font-size:clamp(13px, 1.15vw, 16px); font-weight:650; color:#fff; white-space:nowrap; }
+.fx-shops li::before { content:"✓"; display:grid; place-items:center; width:17px; height:17px; flex:none; border-radius:4px; background:#f3c35b; color:#141a18;
+                       font-size:12px; font-weight:900; }
+.fx-shops li.more { border-style:dashed; color:#f3c35b; }
+.fx-shops li.more::before { display:none; }
+@media (min-width: 1101px) and (max-height: 820px) { .fx-shot.fx-shops { padding:6px 12px; } .fx-shops li { padding:2px 9px; font-size:13px; } .fx-shops ul { gap:4px 10px; } }

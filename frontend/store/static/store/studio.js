@@ -572,12 +572,14 @@
       const del = node("button", "st-tip-x", e.remove ? "↶ Undo remove" : "× Remove"); del.type = "button";
       del.setAttribute("aria-label", `${e.remove ? "Undo remove" : "Remove"}: ${item.name}`);
       del.addEventListener("click", (ev) => { ev.stopPropagation(); setEdit(render, item, { remove: !e.remove }); });
-      tip.append(img, node("b", null, item.name), node("small", null, e.remove ? "Will be removed" : "Click to edit · drag to move"), del);
+      const colour = colourSelect(render, item);          // the colour list right in the popup too
+      colour.addEventListener("click", (ev) => ev.stopPropagation());
+      tip.append(img, node("b", null, item.name), node("small", null, e.remove ? "Will be removed" : "Click to edit · drag to move"), colour, del);
       mark.append(chip, tip);
 
       // drag the dot to move the item; a click without moving opens the quick-edit bar
       mark.addEventListener("pointerdown", (ev) => {
-        if (ev.button > 0 || ev.target.closest(".st-tip-x")) return;     // the popup's Remove button isn't a drag
+        if (ev.button > 0 || ev.target.closest(".st-tip-x, .st-tip select")) return;     // the popup's Remove button and colour list aren't a drag
         ev.preventDefault(); mark.setPointerCapture(ev.pointerId);
         const area = layer.getBoundingClientRect(), x0 = ev.clientX, y0 = ev.clientY;
         let moved = false, now = box;
