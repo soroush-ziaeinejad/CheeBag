@@ -23,10 +23,10 @@ def item(item_id):
             "product": product}   # the full details, for Claude's get_product
 
 
-def search(source, query=None, category=None, max_price=None, spend=lambda: None):
-    """Search results for Claude, with ids as text."""
+def search(source, query=None, category=None, max_price=None, spend=lambda: None, only=None):
+    """Search results for Claude, with ids as text. only: the online shops the customer picked (None: all)."""
     if source == "shops":
-        return [{k: v for k, v in s.items() if k != "image_url"} for s in shops.search(query, max_price, spend)]
+        return [{k: v for k, v in s.items() if k != "image_url"} for s in shops.search(query, max_price, spend, only)]
     return [{**p, "product_id": str(p["product_id"]), "store": "CheeBag"}
             for p in store.search_products(query, category, max_price)]
 

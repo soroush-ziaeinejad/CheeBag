@@ -145,11 +145,11 @@ def _photo_block(jpeg_bytes):
                                         "data": base64.b64encode(jpeg_bytes).decode()}}
 
 
-def _system(analysis, source, selected=()):
+def _system(analysis, source, selected=(), only=None):
     chosen = ("The customer has picked these products to place in the room: " +
               "; ".join(f"{p['name']} (id {p['id']}, {p['store']}, ${p['price']} CAD)" for p in selected) + ".\n") \
         if selected else ""
-    rules = SOURCE_RULES[source].format(shops=", ".join(shops.SHOPS))
+    rules = SOURCE_RULES[source].format(shops=", ".join(s for s in shops.SHOPS if not only or s in only))
     return SYSTEM.format(analysis=json.dumps(analysis), selected=chosen, source_rules=rules)
 
 
@@ -191,11 +191,11 @@ def _pick(args, cards):
     return missing
 
 
-def _run_tool(name, args, cards, source, spend):
+def _run_tool(name, args, cards, source, spend, only=None):
     """Run one tool for Claude. Returns (result, is_error)."""
     try:
         if name == "search_products":
-            return catalog.search(source, args.get("query"), args.get("category"), args.get("max_price"), spend), False
+            return catalog.search(source, args.get("query"), args.get("category"), args.get("max_price"), spend, only), False
         if name == "get_product":
             it = catalog.item(args.get("product_id"))
             return (_details(it), False) if it else ({"error": "No such product."}, True)
@@ -232,15 +232,15 @@ def _loop(conversation, system, tools, on_tool, rounds):
     return None, tool_calls
 
 
-def ask(jpeg_bytes, analysis, messages, selected=(), source="store", spend=lambda: None):
+def ask(jpeg_bytes, analysis, messages, selected=(), source="store", spend=lambda: None, only=None):
     """Answer the latest question about the room. messages: [{role, content}], oldest first.
     selected: the items the customer has picked to place in the room."""
     conversation = [dict(m) for m in messages]
     # the photo goes with the first question, so Claude can look at the room itself every time
     conversation[0] = {"role": "user", "content": [_photo_block(jpeg_bytes), {"type": "text", "text": conversation[0]["content"]}]}
     cards = []
-    reply, tool_calls = _loop(conversation, _system(analysis, source, selected), tools_for(source),
-                              lambda name, args: _run_tool(name, args, cards, source, spend), MAX_ROUNDS)
+    reply, tool_calls = _loop(conversation, _system(analysis, source, selected, only), tools_for(source),
+                              lambda name, args: _run_tool(name, args, cards, source, spend, only), MAX_ROUNDS)
     if reply is None:
         reply = "Sorry, I couldn't finish that. Could you ask in a simpler way?"
     if not reply:      # Claude ended without words: say what happened instead of an empty bubble
@@ -268,10 +268,11 @@ def _check_set(args, budget, max_items, low=None):
     return {"accepted": True, "total": str(total), "budget": str(budget)}, False, cards
 
 
-def plan(jpeg_bytes, analysis, budget, wishes, max_items, source="store", spend=lambda: None):
+def plan(jpeg_bytes, analysis, budget, wishes, max_items, source="store", spend=lambda: None, only=None):
     """Propose a set of products for the room within the budget. Returns reply, items and the real total."""
     budget = Decimal(str(budget)).quantize(Decimal("0.01"))
-    where = "from CheeBag's catalogue" if source == "store" else "from these online shops: " + ", ".join(shops.SHOPS)
+    where = ("from CheeBag's catalogue" if source == "store" else
+             "from these online shops: " + ", ".join(s for s in shops.SHOPS if not only or s in only))
     low = (budget * Decimal("0.85")).quantize(Decimal("1"))       # "near the budget": at least 85% of it
     task = PLAN_TASK.format(where=where, budget=budget, low=low, max_items=max_items,
                             wishes=f", with this wish: {wishes}" if wishes else "")
@@ -292,10 +293,10 @@ def plan(jpeg_bytes, analysis, budget, wishes, max_items, source="store", spend=
             elif cards:
                 accepted = cards
             return result, is_error
-        return _run_tool(name, args, [], source, spend)
+        return _run_tool(name, args, [], source, spend, only)
 
     # a couple of extra rounds in case a set has to be fixed
-    system, tools = _system(analysis, source), tools_for(source, planning=True)
+    system, tools = _system(analysis, source, (), only), tools_for(source, planning=True)
     reply, tool_calls = _loop(conversation, system, tools, on_tool, MAX_ROUNDS + 2)
     if not accepted and not too_cheap:
         # out of rounds without a usable set: one last call that has to propose one (no 85% floor this time)

@@ -33,7 +33,32 @@ SHOPS = {
     "CB2": ["cb2"], "West Elm": ["west elm"], "Crate & Barrel": ["crate & barrel", "crate and barrel"],
 }
 _searches = {}   # (query, max_price) -> (time, listings)
-_listings = {}   # listing id -> (time, listing): so a preview or a plan can refer to a listing by its id
+LISTINGS_FILE = USAGE_FILE.parent / "shop_listings.json"
+
+
+def _load_listings():
+    """The listings saved by an earlier run: a restart or a deploy doesn't make the visitors' picks expire."""
+    try:
+        return {k: (float(t), listing) for k, (t, listing) in json.loads(LISTINGS_FILE.read_text()).items()}
+    except (OSError, ValueError, TypeError):
+        return {}
+
+
+def _save_listings():
+    """Keep the listings on disk (the data folder), without the expired ones."""
+    now = time.time()
+    for k in [k for k, (t, _) in _listings.items() if now - t > KEEP_SECONDS]:
+        del _listings[k]
+    try:
+        LISTINGS_FILE.parent.mkdir(parents=True, exist_ok=True)
+        tmp = LISTINGS_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(_listings))
+        tmp.replace(LISTINGS_FILE)               # all at once, so a half-written file is never read
+    except OSError as e:
+        print(f"Couldn't save the shop listings: {e!r}")
+
+
+_listings = _load_listings()   # listing id -> (time, listing): so a preview or a plan can refer to a listing by its id
 
 
 class ShopError(Exception):
@@ -70,15 +95,22 @@ def shop_name(source):
     return next((shop for shop, words in SHOPS.items() if any(w in s for w in words)), None)
 
 
-def search(query, max_price=None, spend=lambda: None):
-    """Up to 12 listings from our shops. spend() is called before a paid (not cached) search."""
+def chosen(names):
+    """The shops a customer picked (only names we know), or None for all of them."""
+    picked = {n for n in (names or []) if n in SHOPS}
+    return picked if picked and len(picked) < len(SHOPS) else None
+
+
+def search(query, max_price=None, spend=lambda: None, only=None):
+    """Up to 12 listings from our shops (only from the shops in `only`, if given: see chosen()).
+    spend() is called before a paid (not cached) search; picking other shops reuses the same search."""
     query = " ".join(str(query or "").split())[:80]
     if not query:
         raise ShopError("Say what to look for, for example 'floor lamp'.")
     key = (query.lower(), max_price)
     cached = _searches.get(key)
     if cached and time.time() - cached[0] < KEEP_SECONDS:
-        return cached[1]
+        return [l for l in cached[1] if not only or l["store"] in only][:12]
     if not ready():
         raise ShopError("Online shops aren't set up yet.")
     if used_this_month() >= SHOP_SEARCHES_PER_MONTH:
@@ -109,10 +141,11 @@ def search(query, max_price=None, spend=lambda: None):
                    "image_url": image, "link": link, "rating": r.get("rating"), "snippet": (r.get("snippet") or "")[:200]}
         _listings[listing_id] = (time.time(), listing)
         listings.append(listing)
-        if len(listings) == 12:
+        if len(listings) == 40:          # all our shops' listings are kept, so a narrower pick still finds some
             break
     _searches[key] = (time.time(), listings)
-    return listings
+    _save_listings()
+    return [l for l in listings if not only or l["store"] in only][:12]
 
 
 def get(listing_id):

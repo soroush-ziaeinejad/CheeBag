@@ -97,8 +97,14 @@ def studio_ask(request, room_id):
     status, data = call_studio(f"/rooms/{room_id}/ask", {"visitor": visitor_id(request),
                                                          "messages": body.get("messages"),
                                                          "product_ids": body.get("product_ids") or [],
-                                                         "source": body.get("source") or "store"})
+                                                         "source": body.get("source") or "store",
+                                                         "shops": _shops(body.get("shops"))})
     return JsonResponse(data, status=status)
+
+
+def _shops(names):
+    """The online shops the customer picked, as a short list of names (room_studio keeps only the ones it knows)."""
+    return [str(n)[:40] for n in names][:30] if isinstance(names, list) else []
 
 
 @require_POST
@@ -106,7 +112,8 @@ def studio_plan(request, room_id):
     body = _json(request)
     status, data = call_studio(f"/rooms/{room_id}/plan", {"visitor": visitor_id(request), "budget": body.get("budget"),
                                                           "wishes": body.get("wishes") or None,
-                                                          "source": body.get("source") or "store"}, timeout=120)
+                                                          "source": body.get("source") or "store",
+                                                          "shops": _shops(body.get("shops"))}, timeout=120)
     return JsonResponse(data, status=status)
 
 
@@ -146,7 +153,7 @@ def studio_shop_search(request):
     q = request.GET.get("q", "").strip()[:80]
     if len(q) < 2:
         return JsonResponse({"error": "Type at least two letters to search the shops."}, status=400)
-    query = urllib.parse.urlencode({"visitor": visitor_id(request), "q": q})
+    query = urllib.parse.urlencode({"visitor": visitor_id(request), "q": q, "shops": request.GET.get("shops", "")[:400]})
     try:
         with urllib.request.urlopen(f"{settings.STUDIO_URL}/shops/search?{query}", timeout=40) as r:
             return JsonResponse(json.loads(r.read()))

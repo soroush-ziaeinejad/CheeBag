@@ -24,6 +24,7 @@
   const owner = panel.dataset.customer || "guest";
   const fresh = () => ({ room: null, analysis: null, items: [], plan: null, renders: [], showing: null, chat: [], left: null,
                          source: state?.source || "store",      // "store": CheeBag's products, "shops": online shops
+                         shopsOn: state?.shopsOn || null,       // the online shops to search (null: all of them)
                          owner });
   let state;
   state = fresh();
@@ -244,6 +245,40 @@
 
   // ---------- where products come from: CheeBag or online shops ----------
   const shopsMode = () => state.source === "shops";
+  // the online shops Room Studio searches (the same list as room_studio/app/shops.py SHOPS); the customer can pick
+  const SHOPS = ["IKEA", "Wayfair", "Structube", "Article", "EQ3", "Walmart", "Best Buy", "Amazon.ca", "Canadian Tire",
+                 "The Home Depot", "HomeSense", "CB2", "West Elm", "Crate & Barrel"];
+  const shopsOn = () => (Array.isArray(state.shopsOn) ? SHOPS.filter((s) => state.shopsOn.includes(s)) : SHOPS);
+  const shopsParam = () => (shopsOn().length < SHOPS.length ? shopsOn() : []);     // sent with searches; empty: all
+  function drawShops() {
+    const on = shopsOn(), btn = $("[data-st-shops-btn]");
+    btn.hidden = !shopsMode();
+    if (!shopsMode()) { $("[data-st-shops-pick]").hidden = true; btn.setAttribute("aria-expanded", "false"); }
+    $("[data-st-shops-count]").textContent = on.length === SHOPS.length ? "All shops" : `${on.length} of ${SHOPS.length} shops`;
+    btn.classList.toggle("narrowed", on.length < SHOPS.length);
+    $("[data-st-shops-note]").textContent = on.length
+      ? `Searching ${on.length === SHOPS.length ? "" : `${on.length} of ${SHOPS.length} shops: `}${on.join(", ")}, through Google Shopping. `
+        + "CheeBag doesn't sell these items; prices are as listed when searched."
+      : "No shops picked: choose at least one with the Shops button.";
+    $("[data-st-shops-list]").replaceChildren(...SHOPS.map((s) => {
+      const label = node("label", "st-shop"), box = node("input"); box.type = "checkbox"; box.checked = on.includes(s);
+      box.addEventListener("change", () => setShops(box.checked ? [...on, s] : on.filter((o) => o !== s)));
+      label.append(box, node("span", null, s));
+      return label;
+    }));
+  }
+  // a new pick of shops: saved, and the last search runs again for them (free: the service has it cached)
+  function setShops(list) {
+    state.shopsOn = list.length === SHOPS.length ? null : list; save(); drawShops();
+    const q = $("[data-st-search]").value.trim();
+    if (shopsMode() && q.length >= 2 && list.length) search(q);
+  }
+  $("[data-st-shops-btn]").addEventListener("click", () => {
+    const pick = $("[data-st-shops-pick]"); pick.hidden = !pick.hidden;
+    $("[data-st-shops-btn]").setAttribute("aria-expanded", String(!pick.hidden));
+  });
+  $("[data-st-shops-all]").addEventListener("click", () => setShops(SHOPS));
+  $("[data-st-shops-none]").addEventListener("click", () => setShops([]));
   // the customer picks a source: it's saved and the old budget plan goes (it was for the other source)
   function setSource(source) {
     state.source = source; state.plan = null; save();
@@ -255,6 +290,7 @@
     const source = state.source;
     studio.querySelectorAll("[data-st-source]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.stSource === source)));
     $("[data-st-shops-note]").hidden = !shopsMode();
+    drawShops();
     const box = $("[data-st-search]"); box.value = "";
     box.placeholder = shopsMode() ? "Search the shops, e.g. floor lamp, then Enter" : "Search products, e.g. kettle";
     $("[data-st-results]").replaceChildren(shopsMode() ? node("p", "st-small", "Type what you're looking for and press Enter.") : "");
@@ -268,10 +304,12 @@
   async function search(q) {
     const list = $("[data-st-results]");
     if (shopsMode() && q.length < 2) return;     // shop searches cost money: only on Enter, never while typing
+    if (shopsMode() && !shopsOn().length) return list.replaceChildren(node("p", "st-small", "Pick at least one shop with the Shops button."));
     if (shopsMode()) list.replaceChildren(node("p", "st-small", "Searching the shops…"));
     try {
       const url = shopsMode() ? studio.dataset.shopsUrl : studio.dataset.productsUrl;
-      const data = await api(`${url}?q=${encodeURIComponent(q)}`, { method: "GET" });
+      const only = shopsMode() && shopsParam().length ? `&shops=${encodeURIComponent(shopsParam().join(","))}` : "";
+      const data = await api(`${url}?q=${encodeURIComponent(q)}${only}`, { method: "GET" });
       list.replaceChildren(...data.products.map(productRow));
       if (!data.products.length) list.replaceChildren(node("p", "st-small", shopsMode()
         ? "None of our 14 shops came up for that. Try other words." : "No products match that search."));
@@ -302,7 +340,8 @@
     const url = shopsMode() ? studio.dataset.shopsUrl : studio.dataset.productsUrl;
     box.replaceChildren(node("p", "st-small", shopsMode() ? "Searching the shops…" : "Loading…"));
     try {
-      const data = await api(`${url}?${byCategory ? "category" : "q"}=${encodeURIComponent(byCategory ? m.category : m.item)}`, { method: "GET" });
+      const only = shopsMode() && shopsParam().length ? `&shops=${encodeURIComponent(shopsParam().join(","))}` : "";
+      const data = await api(`${url}?${byCategory ? "category" : "q"}=${encodeURIComponent(byCategory ? m.category : m.item)}${only}`, { method: "GET" });
       // closest names first: for "floor lamp", floor lamps before table lamps
       const words = m.item.toLowerCase().split(/\s+/), score = (p) => words.filter((w) => p.name.toLowerCase().includes(w)).length;
       box.replaceChildren(...[...data.products].sort((a, b) => score(b) - score(a)).map(productRow));
@@ -732,7 +771,7 @@
     btn.disabled = true; btn.classList.add("is-loading");
     box.replaceChildren(node("p", "st-small", "CHEE is putting a set together…"));
     try {
-      state.plan = await api(roomUrl("plan"), { json: { budget, wishes, source: state.source } }); save();
+      state.plan = await api(roomUrl("plan"), { json: { budget, wishes, source: state.source, shops: shopsParam() } }); save();
     } catch (e) { state.plan = null; showError(e); }
     btn.disabled = false; btn.classList.remove("is-loading"); busy = false; drawPlan(); drawSelected();
   }
@@ -799,7 +838,8 @@
     let history = state.chat.slice(-19).map(({ role, content }) => ({ role, content }));
     while (history.length && history[0].role !== "user") history.shift();
     try {
-      const data = await api(roomUrl("ask"), { json: { messages: history, product_ids: state.items.map((i) => String(i.id)), source: state.source } });
+      const data = await api(roomUrl("ask"), { json: { messages: history, product_ids: state.items.map((i) => String(i.id)), source: state.source,
+                                                        shops: shopsParam() } });
       typing.remove();
       const m = { role: "assistant", content: data.reply, products: data.products || [] };
       state.chat.push(m); save(); drawMessage(m);

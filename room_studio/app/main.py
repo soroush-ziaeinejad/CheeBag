@@ -141,12 +141,14 @@ class AskIn(VisitorIn):
     messages: list[Message] = Field(min_length=1, max_length=20)
     product_ids: ProductIds = Field([], max_length=MAX_ITEMS)
     source: Source = "store"
+    shops: list[str] = Field([], max_length=30)          # online shops the customer picked (empty: all)
 
 
 class PlanIn(VisitorIn):
     budget: float = Field(ge=10, le=10000)               # CAD
     wishes: str | None = Field(None, max_length=200)     # optional, e.g. "for a coffee corner"
     source: Source = "store"
+    shops: list[str] = Field([], max_length=30)
 
 
 BATCH = 5     # products per image-model step: more than this in one step and some go missing
@@ -176,11 +178,13 @@ def health():
 
 @app.get("/shops/search")
 def shop_search(visitor: str = Query(min_length=10, max_length=64, pattern=r"^[A-Za-z0-9_-]+$"),
-                q: str = Query(min_length=2, max_length=80)):
-    """Listings from the online shops, for the product picker. A repeated search is free (cached)."""
+                q: str = Query(min_length=2, max_length=80), shops_picked: str = Query("", alias="shops", max_length=400)):
+    """Listings from the online shops, for the product picker. A repeated search is free (cached).
+    shops: the shops the customer picked, comma-separated (empty: all of them)."""
     need_source("shops")
     try:
-        return {"products": shops.search(q, spend=shop_spend(visitor)), "shops": list(shops.SHOPS)}
+        return {"products": shops.search(q, spend=shop_spend(visitor), only=shops.chosen(shops_picked.split(","))),
+                "shops": list(shops.SHOPS)}
     except shops.ShopLimit as e:
         raise HTTPException(429, str(e))
     except shops.ShopError as e:
@@ -356,7 +360,7 @@ def ask(room_id: str, body: AskIn):
     use("ask", body.visitor)
     try:
         return vision.ask(rooms.room_photo(meta), meta["analysis"] or {}, [m.model_dump() for m in body.messages],
-                          selected, body.source, shop_spend(body.visitor))
+                          selected, body.source, shop_spend(body.visitor), shops.chosen(body.shops))
     except anthropic.AnthropicError as e:
         give_back("ask", body.visitor)
         print(f"Claude API error: {e!r}")
@@ -380,7 +384,7 @@ def plan(room_id: str, body: PlanIn):
     use("ask", body.visitor)                 # a plan counts as one question
     try:
         return vision.plan(rooms.room_photo(meta), meta["analysis"] or {}, body.budget, body.wishes, MAX_ITEMS,
-                           body.source, shop_spend(body.visitor))
+                           body.source, shop_spend(body.visitor), shops.chosen(body.shops))
     except anthropic.AnthropicError as e:
         give_back("ask", body.visitor)
         print(f"Claude API error: {e!r}")
