@@ -62,9 +62,8 @@
       </div>
       <div class="st-quick" data-st-quick role="group" aria-live="polite" hidden></div>
       <div class="st-switch" data-st-switch></div>
-      <figcaption data-st-caption></figcaption>
+      <div class="st-cap-row"><p class="st-caption" data-st-caption></p><button class="link-btn" type="button" data-st-reset>Use another photo</button></div>
     </figure>
-    <div class="st-row"><button class="link-btn" type="button" data-st-reset>Use another photo</button></div>
 
     <!-- one list under the photo, whichever tab is open: before a preview, the products picked for it; while a
          preview is showing, what's in it (colour, remove, drag its dot to move) plus any new picks to add to it -->
@@ -74,14 +73,16 @@
         <small class="st-small" data-st-left></small>
       </div>
       <p class="st-small st-tray-help" data-st-adjust-help hidden></p>
-      <div class="st-selected" data-st-selected></div>
-      <div class="st-adjust-items" data-st-adjust-items hidden></div>
-      <p class="st-small st-tray-empty" data-st-tray-empty>Nothing yet. Add a few products, then see them in your room.</p>
-      <input type="text" maxlength="300" placeholder="Anything else? e.g. put the kettle on the counter" aria-label="Other change" data-st-note hidden>
-      <button class="st-go" type="button" data-st-render disabled>Show it in my room</button>
+      <!-- the items, with the button at the end of the same row -->
+      <div class="st-tray-row">
+        <div class="st-selected" data-st-selected></div>
+        <div class="st-adjust-items" data-st-adjust-items hidden></div>
+        <p class="st-small st-tray-empty" data-st-tray-empty>Nothing yet. Add a few products, then see them in your room.</p>
+        <button class="st-go" type="button" data-st-render disabled>Show it in my room</button>
+      </div>
       <div class="st-tray-foot" data-st-tray-foot hidden>
+        <input type="text" maxlength="300" placeholder="Anything else? e.g. put the kettle on the counter" aria-label="Other change" data-st-note hidden>
         <button class="link-btn" type="button" data-st-fresh>Start fresh</button>
-        <small class="st-small">"Available" is the colour the product is sold in. "AI preview" colours only show the idea.</small>
       </div>
     </div>
     </div>
@@ -136,7 +137,7 @@
 
     <div class="st-card st-panel" role="tabpanel" data-st-panel="plan" hidden>
             <form class="st-plan" data-st-plan>
-        <label class="st-budget"><span>$</span><input type="number" name="budget" min="10" max="10000" step="5" value="300" aria-label="Budget in Canadian dollars"><span>CAD</span></label>
+        <label class="st-budget"><span>$</span><input type="number" name="budget" min="10" max="10000" step="5" value="2000" aria-label="Budget in Canadian dollars"><span>CAD</span></label>
         <input type="text" name="wishes" maxlength="200" placeholder="Anything in mind? e.g. a coffee corner" aria-label="Wishes (optional)">
         <button type="submit">Plan it</button>
       </form>

@@ -14,6 +14,10 @@
   const MAX_BYTES = 8 * 1024 * 1024;
   const MAX_ITEMS = 10;          // the same limit as the service: more objects make previews less faithful
   // the same colour names the service accepts (room_studio/app/images.py COLOURS)
+  // swatches for the thumbnails (the same values as room_studio/app/images.py COLOURS)
+  const SWATCH = { black: "#1e1e20", white: "#f0f0ec", grey: "#8c8c8c", beige: "#d6c4a6", brown: "#785032", red: "#be282d", pink: "#e696aa",
+                   orange: "#e67828", yellow: "#ebc83c", "sage green": "#96aa8c", green: "#328246", teal: "#1e8282", blue: "#3264be",
+                   navy: "#1e2850", purple: "#6e4696", gold: "#c8a046", silver: "#bec0c4", copper: "#b87346" };
   const COLOURS = ["black", "white", "grey", "beige", "brown", "red", "pink", "orange", "yellow", "sage green",
                    "green", "teal", "blue", "navy", "purple", "gold", "silver", "copper"];
 
@@ -165,38 +169,60 @@
     drawAnalysis();
   }
 
+  // the description with its key words in bold (materials, colours, light, the room's main features); text nodes only
+  const KEYWORDS = ("empty bright dark cosy cozy airy spacious small large modern minimal minimalist scandinavian rustic industrial " +
+    "white black grey gray beige cream brown green blue navy sage oak walnut pine brass gold copper marble concrete brick linen velvet wood wooden " +
+    "walls? floors? flooring windows? skylight sunlight daylight ceilings? sconces fireplace rug sofa bed desk plants").split(" ").join("|");
+  const KEY_RUN = new RegExp(`\\b(?:${KEYWORDS})(?:\\s+(?:${KEYWORDS}))*\\b`, "gi");   // neighbouring key words become one bold phrase
+  function emphasise(text) {
+    const out = []; let last = 0, runs = 0;
+    for (const m of text.matchAll(KEY_RUN)) {
+      if (runs++ === 6) break;                                   // a few, so they still stand out
+      out.push(text.slice(last, m.index), node("b", null, m[0])); last = m.index + m[0].length;
+    }
+    out.push(text.slice(last));
+    return out;
+  }
+
   function drawAnalysis() {
     const a = state.analysis, box = $("[data-st-analysis]");
     if (!a) return;
-    // the heading, with the room type and style as tags
-    const top = node("div", "st-read-top"), head = node("div", "st-tags");
+    // compact: the heading with the room type and style, and the room's colours as small dots (name and code on hover)
+    const top = node("div", "st-readhead"), head = node("div", "st-tags");
     [a.room_type, a.style].filter(Boolean).forEach((t) => head.append(node("span", "st-tag", t)));
-    top.append(node("b", "st-h", "CHEE's read of your room"), head);
+    top.append(node("b", "st-h", "CHEE's read"), head);
     const parts = [top];
-
-    // the room's colours as a palette strip, each with its name and hex code
+    // the room's colours: one rounded paint strip, each colour named on it (dark or light text to suit it); code on hover
     const colours = (a.colours || []).filter((c) => c && /^#[0-9a-f]{6}$/i.test(c.hex));
     if (colours.length) {
-      const palette = node("div", "st-palette"); palette.setAttribute("aria-label", "The room's colours");
+      const strip = node("div", "st-colours"); strip.setAttribute("aria-label", "The room's colours");
       colours.forEach((c) => {
-        const col = node("div", "st-pal"), chip = node("span", "st-pal-chip");
-        chip.style.background = c.hex;
-        col.append(chip, node("span", "st-pal-name", c.name || ""), node("span", "st-pal-hex", c.hex.toUpperCase()));
-        palette.append(col);
+        const [r, g, b] = [1, 3, 5].map((k) => parseInt(c.hex.slice(k, k + 2), 16));
+        const seg = node("span", (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? "dark" : "light", c.name || "");
+        seg.style.background = c.hex; seg.title = `${c.name || ""} ${c.hex.toUpperCase()}`.trim();
+        strip.append(seg);
       });
-      parts.push(palette);
+      parts.push(strip);
     }
-    if (a.summary) parts.push(node("p", "st-read-summary", a.summary));
-
-    // what's already in the room, as tags, and the free spots, as a short list
-    if ((a.items || []).length) {
-      const tags = node("div", "st-have"); a.items.forEach((i) => tags.append(node("span", null, i)));
-      parts.push(node("span", "st-read-label", "Already there"), tags);
+    if (a.summary) {
+      // up to three lines; a "more" link only when it's longer, to open the rest
+      const p = node("p", "st-read-summary"), more = node("button", "st-more", "more"); more.type = "button"; more.hidden = true;
+      p.append(...emphasise(a.summary));
+      more.addEventListener("click", () => { const open = p.classList.toggle("open"); more.textContent = open ? "less" : "more"; });
+      new ResizeObserver(() => { more.hidden = !p.classList.contains("open") && p.scrollHeight <= p.clientHeight + 1; }).observe(p);
+      parts.push(p, more);
     }
-    if ((a.free_spots || []).length) {
-      const ul = node("ul", "st-spots"); a.free_spots.forEach((f) => ul.append(node("li", null, f)));
-      parts.push(node("span", "st-read-label", "Free spots"), ul);
-    }
+    // the free spots and what's already there, each folded away under one line; open one to see its chips
+    const fold = (label, list, cls) => {
+      const d = node("details", "st-fold"), chips = node("div", cls);
+      list.forEach((t) => chips.append(node("span", null, t)));
+      d.append(node("summary", null, `${label} · ${list.length}`), chips);
+      return d;
+    };
+    const folds = node("div", "st-folds");
+    if ((a.free_spots || []).length) folds.append(fold("Free spots", a.free_spots, "st-spots"));
+    if ((a.items || []).length) folds.append(fold("Already there", a.items, "st-have"));
+    if (folds.children.length) parts.push(folds);
     box.replaceChildren(...parts);
 
     // CHEE's ideas: what's missing, with a reason; "Find one" lists real products for it
@@ -566,6 +592,11 @@
       const chip = node("button", "st-chip"); chip.type = "button";
       chip.setAttribute("aria-label", `${i + 1}: ${item.name}. Press to change its colour or remove it; arrow keys move it`);
       chip.append(node("span", "st-dot-n", String(i + 1)));
+      const newColour = (e.colour || null) !== (e.shown || null) && SWATCH[e.colour];
+      if (newColour) {                                   // a recoloured item: its dot shows the new colour
+        const [r, g, b] = [1, 3, 5].map((k) => parseInt(newColour.slice(k, k + 2), 16));
+        chip.style.background = newColour; chip.style.color = 0.299 * r + 0.587 * g + 0.114 * b > 150 ? "" : "#fff";
+      }
       const tip = node("span", "st-tip");
       const img = node("img"); img.src = item.image_url || ""; img.alt = "";
       // a Remove button right in the popup (undo when it's already marked)
@@ -646,37 +677,34 @@
     $("[data-st-selected]").hidden = true; $("[data-st-tray-empty]").hidden = true;
     const help = $("[data-st-adjust-help]"); help.hidden = false;
     help.textContent = night ? "This is the night view. Switch to Day to make changes."
-      : "Drag a dot on the picture to move an item. Change colours, remove items or add new ones, then update.";
+      : "Drag a dot on the picture to move an item. Click a dot or a thumbnail for its colour and Remove, add new picks, then update.";
     const live = render.items.filter((i) => !(render.edits[i.id] || {}).remove);
     $("[data-st-count]").textContent = `${live.length + adds.length} of ${MAX_ITEMS} · total ${money(total([...live, ...adds]))} CAD`;
     $("[data-st-left]").textContent = state.left == null ? "" : `${state.left} preview${state.left === 1 ? "" : "s"} left today`;
     const list = $("[data-st-adjust-items]"); list.hidden = night;
+    // one row of thumbnails: number, and a ring for what will change (moved, new colour, removed); new picks dashed.
+    // Click a thumbnail to open its dot's popup on the picture (colour list and Remove).
     list.replaceChildren(...(night ? [] : [...render.items.map((item, i) => {
       const e = render.edits[item.id] || {}, info = render.info?.[item.id] || {};
-      // one compact line per item: number, photo, name (and what will change), colour, remove
-      const row = node("div", "st-adj" + (selected === item.id ? " on" : "") + (e.remove ? " removing" : ""));
-      const img = node("img"); img.src = item.image_url || ""; img.alt = "";
-      const name = node("button", "st-adj-name"); name.type = "button"; name.title = item.name;   // the name shows on hover
-      name.setAttribute("aria-label", `${i + 1}. ${item.name}`);
-      const tags = [e.moved && "moved", (e.colour || null) !== (e.shown || null) && "new colour", e.remove && "removed",
+      const recolour = (e.colour || null) !== (e.shown || null);
+      const tags = [e.moved && "moved", recolour && `new colour: ${e.colour || "original"}`, e.remove && "removed",
                     info.ok === false && "doesn't match"].filter(Boolean);
-      name.append(node("span", "st-chip-n", String(i + 1)), img);
-      name.addEventListener("click", () => { selected = selected === item.id ? null : item.id; drawPins(); drawAdjust(); });
-      const x = node("button", "st-adj-x", e.remove ? "↶" : "×"); x.type = "button";
-      x.title = e.remove ? "Undo remove" : "Remove from the preview"; x.setAttribute("aria-label", `${x.title}: ${item.name}`);
-      x.addEventListener("click", () => setEdit(render, item, { remove: !e.remove }));
-      row.append(name, colourSelect(render, item), x);
-      if (tags.length) row.append(node("span", "st-moved", tags.join(" · ")));
-      return row;
+      const b = node("button", "st-thumb" + (selected === item.id ? " on" : "") + (e.moved ? " moved" : "") + (e.remove ? " removing" : "")
+                               + (info.ok === false ? " bad" : ""));
+      b.type = "button"; b.title = [item.name, ...tags].join(" · "); b.setAttribute("aria-label", `${i + 1}. ${b.title}. Open its colour and Remove`);
+      const img = node("img"); img.src = item.image_url || ""; img.alt = "";
+      b.append(img, node("span", "st-chip-n", String(i + 1)));
+      if (recolour && e.colour && SWATCH[e.colour]) { const dot = node("span", "st-thumb-c"); dot.style.background = SWATCH[e.colour]; b.append(dot); }
+      b.addEventListener("click", () => { if (!showPins) { showPins = true; drawPins(); } focusChip(item.id); });
+      return b;
     }), ...adds.map((item) => {
-      // a new pick: not in the picture yet, added to it on update
-      const row = node("div", "st-adj st-adj-new"), img = node("img"); img.src = item.image_url || ""; img.alt = "";
-      const name = node("span", "st-adj-name"); name.title = item.name; name.append(img);
-      const x = node("button", "st-adj-x", "×"); x.type = "button"; x.title = "Don't add it";
-      x.setAttribute("aria-label", `Don't add ${item.name}`);
+      // a new pick: not in the picture yet, added to it on update; its × drops it
+      const b = node("span", "st-thumb st-thumb-new"); b.title = `${item.name} · new: added on update`;
+      const img = node("img"); img.src = item.image_url || ""; img.alt = "";
+      const x = node("button", "st-thumb-x", "×"); x.type = "button"; x.setAttribute("aria-label", `Don't add ${item.name}`);
       x.addEventListener("click", () => remove(item.id));
-      row.append(name, node("span", "st-new-tag", "New: added on update"), x);
-      return row;
+      b.append(img, node("span", "st-chip-n", "+"), x);
+      return b;
     })]));
     $("[data-st-note]").hidden = night; $("[data-st-tray-foot]").hidden = night;
     // the button says what it will do

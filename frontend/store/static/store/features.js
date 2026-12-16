@@ -72,6 +72,16 @@
                      "green", "teal", "blue", "navy", "purple", "gold", "silver", "copper"];
     const SUITS = ["sage green", "beige"];                 // this room's suggestions, marked ✦ as in the app
     const cap = (t) => t[0].toUpperCase() + t.slice(1);
+    // the same colours as Room Studio (room_studio/app/images.py COLOURS); a recoloured dot shows its new colour
+    const SWATCH = { black: "#1e1e20", white: "#f0f0ec", grey: "#8c8c8c", beige: "#d6c4a6", brown: "#785032", red: "#be282d", pink: "#e696aa",
+                   orange: "#e67828", yellow: "#ebc83c", "sage green": "#96aa8c", green: "#328246", teal: "#1e8282", blue: "#3264be",
+                   navy: "#1e2850", purple: "#6e4696", gold: "#c8a046", silver: "#bec0c4", copper: "#b87346" };
+    const paint = (dot, colour) => {
+      const hex = SWATCH[colour];
+      dot.style.background = hex || "";
+      const [r, g, b] = hex ? [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16)) : [255, 255, 255];
+      dot.style.color = 0.299 * r + 0.587 * g + 0.114 * b > 150 ? "" : "#fff";      // a light number on a dark colour
+    };
     const counts = () => {
       const all = [...pins.querySelectorAll(".fx-pin")];
       const n = (f) => all.filter(f).length;
@@ -93,7 +103,10 @@
       group("Available", [["", "Original (as sold)"]]);
       group("AI preview · suits your room", SUITS.map((c) => [c, `${cap(c)} ✦`]));
       group("AI preview · other colours", COLOURS.filter((c) => !SUITS.includes(c)).map((c) => [c, cap(c)]));
-      select.addEventListener("change", () => { pin.dataset.colour = select.value; counts(); });
+      select.addEventListener("change", () => {
+        pin.dataset.colour = select.value; counts();
+        paint(dot, select.value);                         // the dot takes the chosen colour
+      });
       const x = document.createElement("button"); x.type = "button"; x.className = "fx-x"; x.textContent = "× Remove";
       x.addEventListener("click", () => { const off = pin.classList.toggle("removing"); x.textContent = off ? "↶ Undo remove" : "× Remove"; counts(); });
       const hint = document.createElement("small"); hint.textContent = "Drag the dot to move it.";
