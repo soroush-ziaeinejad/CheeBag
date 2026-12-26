@@ -24,11 +24,11 @@
 
 https://github.com/user-attachments/assets/93bacb2f-44ed-483e-8fc0-88724b2f2e16
 
-
-##<p align="center">
-##  <img src="assets/readme/cancel-demo-board.gif" alt="Picking a demo shopper, asking CHEE to cancel the latest order, reviewing the confirmation card, and confirming" width="92%">
-##</p>
-
+<!--
+<p align="center">
+  <img src="assets/readme/cancel-demo-board.gif" alt="Picking a demo shopper, asking CHEE to cancel the latest order, reviewing the confirmation card, and confirming" width="92%">
+</p>
+-->
 ## Meet CHEE
 
 **CHEE** comes from **⁧چی؟⁩** (chee), Persian for "what?": the question you ask when you're not sure what to buy. **Bag** is your shopping bag. So the name is the whole idea: ask CHEE, and the right things end up in your bag.
