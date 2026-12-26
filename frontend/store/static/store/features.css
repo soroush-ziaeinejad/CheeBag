@@ -95,8 +95,8 @@
 .fx-preview .ba-tag.empty { left:14px; } .fx-preview .ba-tag.furn { right:14px; }
 .fx-preview .ba-knob { width:54px; height:54px; margin:-27px 0 0 -27px; font-size:20px; }
 .fx-preview.drawn .fx-shot { transition-delay:.15s; }
-/* day and night: the furnished side crossfades between the two pictures */
-.ba-furn .ba-night { opacity:0; transition:opacity .45s; }
+/* day and night: both sides crossfade together, the empty room and the furnished one */
+.fx-shot.ba .ba-night { opacity:0; transition:opacity .45s; }
 .fx-shot.ba[data-light="night"] .ba-night { opacity:1; }
 .ba-light { position:absolute; right:14px; bottom:14px; z-index:5; display:flex; gap:2px; padding:3px; border-radius:999px;
             background:rgba(22,23,24,.72); backdrop-filter:blur(6px); cursor:default; }
@@ -178,3 +178,69 @@ html:has(.fx-next) { scroll-behavior:smooth; }
 .fx-shops li.more { border-style:dashed; color:#f3c35b; }
 .fx-shops li.more::before { display:none; }
 @media (min-width: 1101px) and (max-height: 820px) { .fx-shot.fx-shops { padding:4px 8px; } .fx-shops li { padding:1px 6px; font-size:12px; } .fx-shops li::before { width:14px; height:14px; font-size:10px; } .fx-shops ul { gap:3px 6px; } }
+
+.fx-desc { display:none; }      /* phones show the examples themselves, so just the titles there */
+
+/* Titles only: each title is a row (sketch, words, a line about it) and its example pops up as a card on hover,
+   keyboard focus or a tap. Not on phones, whose examples scroll sideways. The cards take no room in the layout,
+   so Room Studio's preview fits the first view. Screenshots show at half their pixel size: sharp on retina screens. */
+@media (min-width: 601px) {
+  .fx { height:auto; min-height:0; grid-template-rows:none; gap:22px; padding:20px 22px; }
+  .fx-row { position:relative; gap:10px; }
+  .fx-grid { gap:6px 18px; }
+  .fx-tile { position:relative; display:flex; align-items:center; gap:12px; min-width:0; padding:8px 10px 8px 8px; border-radius:14px;
+             border:1px solid transparent; cursor:default; outline:none; transition:background .2s, border-color .2s; }
+  .fx-tile::after { content:"›"; margin-left:auto; padding-left:6px; font-size:22px; line-height:1; color:#f3c35b; opacity:0;
+                    transform:translateX(-4px); transition:opacity .2s, transform .2s; }
+  .fx-tile:hover, .fx-tile:focus-within { background:rgba(243,195,91,.08); border-color:rgba(243,195,91,.28); }
+  .fx-tile:hover::after, .fx-tile:focus-within::after { opacity:1; transform:none; }
+  .fx-tile:focus-visible { box-shadow:0 0 0 2px #f3c35b; }
+  .fx-icon { width:40px; height:40px; flex:none; padding:6px; border-radius:12px; background:rgba(255,255,255,.05);
+             box-shadow:inset 0 0 0 1px rgba(255,255,255,.07); box-sizing:border-box; }
+  .fx-text { min-width:0; }
+  .fx-words { font-size:15.5px; }
+  .fx-desc { display:block; margin:2px 0 0; font-size:12.5px; line-height:1.35; color:#97a39b; opacity:0; }
+  .drawn .fx-desc { opacity:1; transition:opacity .4s calc(var(--i, 0) * .22s + .6s); }
+
+  /* the example: a card with the title on top and the screenshot at its own shape (no cropping) */
+  .fx .fx-row .fx-tile .fx-shot { position:absolute; z-index:20; top:calc(100% + 8px); left:0; display:block; flex:none;
+             width:max-content; max-width:min(440px, 86vw); height:auto; aspect-ratio:auto; overflow:visible; padding:12px; border-radius:18px;
+             background:linear-gradient(180deg, #222c28, #19201d); box-shadow:0 24px 60px rgba(0,0,0,.55), 0 0 0 1px rgba(243,195,91,.3);
+             pointer-events:none; opacity:0; visibility:hidden; transform:translateY(6px) scale(.98); transform-origin:top left;
+             transition:opacity .18s, transform .18s, visibility 0s .18s; }
+  .fx .fx-row .fx-tile .fx-shot::before { content:attr(data-title); display:block; margin:0 2px 10px; font:700 12px/1 "Barlow Condensed", "Arial Narrow", sans-serif;
+             letter-spacing:.14em; text-transform:uppercase; color:#f3c35b; }
+  .fx .fx-row .fx-tile .fx-shot img { position:static; display:block; max-width:100%; height:auto; border-radius:10px; object-fit:contain; }
+  .fx .fx-row .fx-tile:last-child .fx-shot { left:auto; right:0; transform-origin:top right; }
+  .fx .fx-row .fx-tile:is(:hover, :focus-within) .fx-shot { opacity:1; visibility:visible; transform:none; transition:opacity .18s, transform .18s; }
+  .fx .fx-shot.fx-shops { width:340px; padding:12px 14px 16px; }
+  .fx .fx-shops li { font-size:15px; padding:9px 10px; }
+  .fx-preview { margin-top:22px; }
+  .fx-next { display:none; }                     /* the preview comes straight after the titles now */
+}
+@media (min-width: 601px) and (max-width: 1100px) { .fx .fx-row .fx-tile:nth-child(2n) .fx-shot { left:auto; right:0; transform-origin:top right; } }
+
+/* wide screens: the titles in a column beside the preview, filling it; each card pops up beside the column */
+@media (min-width: 1101px) and (min-height: 600px) {
+  .fx-wrap { display:grid; grid-template-columns:340px minmax(0, 1fr); gap:20px; }
+  .fx { grid-template-rows:auto auto; align-content:space-evenly; gap:18px; padding:18px 16px; }
+  .fx-row { position:static; grid-template-rows:auto auto; gap:8px; }
+  .fx-head { padding:0 8px; }
+  .fx-row:last-of-type .fx-head .fx-try { display:none; }     /* the preview's head beside it has Try Room Studio */
+  .fx-grid { grid-template-columns:1fr; grid-template-rows:none; gap:4px; }
+  .fx .fx-row .fx-tile { position:static; }
+  .fx .fx-row .fx-tile .fx-shot, .fx .fx-row .fx-tile:last-child .fx-shot { top:0; bottom:auto; left:calc(100% + 16px); right:auto;
+             max-width:460px; transform:translateX(-8px) scale(.98); transform-origin:left center; }
+  .fx .fx-row:last-of-type .fx-tile .fx-shot { top:auto; bottom:0; }  /* Room Studio's cards line up with the bottom of the column */
+  .fx .fx-row .fx-tile:is(:hover, :focus-within) .fx-shot { transform:none; }
+  .fx-preview { margin-top:0; padding:18px 24px 18px; }
+  .fx-preview .fx-shot.ba { width:min(100%, calc((100svh - var(--ba-top, 260px) - 74px) * 1264 / 848)); }
+}
+@media (min-width: 1101px) and (min-height: 600px) { .fx-preview { align-content:start; } }
+@media (min-width: 1101px) and (max-height: 800px) {      /* short screens: one line per title */
+  .fx-desc { display:none !important; }
+  .fx { gap:10px; padding:14px 14px; }
+  .fx-tile { padding-top:3px; padding-bottom:3px; }
+  .fx-icon { width:32px; height:32px; padding:4px; border-radius:10px; }
+  .fx-preview-note { display:none; }
+}

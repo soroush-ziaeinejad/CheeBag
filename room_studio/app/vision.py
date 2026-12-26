@@ -54,6 +54,8 @@ ROOM_FORM = {
             "free_spots": {"type": "array", "maxItems": 4, "items": {"type": "string"},
                            "description": "places where a new item could go, e.g. 'the empty counter left of the sink'"},
             "summary": {"type": "string", "description": "one friendly sentence about the room"},
+            "lighting": {"type": "string", "enum": ["day", "night"],
+                         "description": "day if the photo was taken in daylight; night if it is dark outside or the room is lit only by lamps"},
             "items": {"type": "array", "maxItems": 12, "items": {"type": "string"},
                       "description": "the furniture and decor you can clearly see, as short names with one detail, e.g. "
                                      "'grey fabric sofa', 'round oak coffee table'. Only what is visible; don't guess"},
@@ -67,7 +69,7 @@ ROOM_FORM = {
                             "reason": {"type": "string", "description": "one sentence on why it suits this room"}},
                                   "required": ["item", "category", "reason"]}},
         },
-        "required": ["is_room", "room_type", "style", "colours", "free_spots", "summary", "items", "missing"],
+        "required": ["is_room", "room_type", "style", "colours", "free_spots", "summary", "items", "missing", "lighting"],
     },
 }
 
@@ -163,7 +165,8 @@ def describe_room(jpeg_bytes):
     return {"is_room": form.get("is_room") is not False, "room_type": form.get("room_type", ""), "style": form.get("style", ""),
             "colours": form.get("colours", [])[:5], "free_spots": form.get("free_spots", [])[:4],
             "summary": form.get("summary", ""), "items": [str(i) for i in form.get("items", [])][:12],
-            "missing": [m for m in form.get("missing", []) if isinstance(m, dict) and m.get("item")][:4]}
+            "missing": [m for m in form.get("missing", []) if isinstance(m, dict) and m.get("item")][:4],
+            "lighting": form.get("lighting") if form.get("lighting") in ("day", "night") else None}
 
 
 def _card(it, reason):

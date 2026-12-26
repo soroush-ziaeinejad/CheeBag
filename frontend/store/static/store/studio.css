@@ -268,8 +268,16 @@
 .st-bar::after { content:""; position:absolute; inset:0; width:40%; border-radius:inherit; background:#fff; animation:st-bar 1.4s ease-in-out infinite; }
 @keyframes st-bar { from { transform:translateX(-100%); } to { transform:translateX(250%); } }
 .st-photo.is-busy .st-switch, .st-photo.is-busy .st-pins { pointer-events:none; opacity:.5; }
+/* a night (or day) view still being made in the background: over the picture, under the switches */
+.st-making { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px;
+             padding:16px; text-align:center; color:#fff; background:rgba(43,29,42,.62); backdrop-filter:blur(3px); }
+.st-making b { font-size:14px; }
+.st-making small { font-size:12px; opacity:.85; }
+.st-switch button.making { gap:6px; }
+.st-switch button.making::before { content:""; flex:none; width:10px; height:10px; border-radius:50%;
+             border:2px solid rgba(243,195,91,.35); border-top-color:#f3c35b; animation:btn-spin .9s linear infinite; }
 .st-start.is-busy .st-drop, .st-start.is-busy .st-sample { pointer-events:none; opacity:.6; }
-@media (prefers-reduced-motion: reduce) { .st-spinner, .st-bar::after { animation-duration:3s; } }
+@media (prefers-reduced-motion: reduce) { .st-spinner, .st-bar::after, .st-switch button.making::before { animation-duration:3s; } }
 
 /* CHEE's layout notes under the preview */
 .st-layout p { margin:6px 0 0; line-height:1.5; }

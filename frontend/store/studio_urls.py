@@ -13,4 +13,5 @@ urlpatterns = [
     path("rooms/<slug:room_id>/ask/", studio_views.studio_ask, name="studio_ask"),
     path("rooms/<slug:room_id>/plan/", studio_views.studio_plan, name="studio_plan"),
     path("rooms/<slug:room_id>/image/", studio_views.studio_image, name="studio_image"),
+    path("rooms/<slug:room_id>/light/", studio_views.studio_light, name="studio_light"),
 ]

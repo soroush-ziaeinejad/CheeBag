@@ -1,13 +1,17 @@
 // Landing page board (features.css).
 //  - each row is drawn once, the first time it comes into view
-//  - on wide screens the board fills the first view: --fx-top tells the CSS where it starts
+//  - on wide screens the titles and the preview fit the first view: --fx-top and --ba-top tell the CSS where they start
 //  - Room Studio's preview: drag (or use the arrow keys) between the empty and the furnished room; when its row is
 //    drawn, the handle shows the gesture once and rests. Any touch, drag or key hands control to the visitor.
 (() => {
   const board = document.querySelector(".fx");
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const setTop = () => board && document.documentElement.style.setProperty("--fx-top", `${board.getBoundingClientRect().top + scrollY}px`);
+  const setTop = () => {
+    const root = document.documentElement.style, pic = document.querySelector(".fx-preview .fx-shot.ba");
+    if (board) root.setProperty("--fx-top", `${board.getBoundingClientRect().top + scrollY}px`);
+    if (pic) root.setProperty("--ba-top", `${pic.getBoundingClientRect().top + scrollY}px`);     // the preview fits under it
+  };
   setTop(); addEventListener("resize", setTop); addEventListener("load", setTop);
 
   // the preview slider
@@ -45,10 +49,13 @@
     });
     frame.addEventListener("pointermove", (e) => { if (frame.hasPointerCapture(e.pointerId)) drag(e); });
     frame.addEventListener("click", (e) => { if (!e.target.closest(".ba-light, .fx-pin")) range.focus({ preventScroll: true }); });
-    // Day / Night: the furnished side shows the same room after dark (lamps and wall lights on)
+    // Day / Night: both sides show the same room after dark. Both night pictures are decoded first,
+    // so the two sides switch together.
+    const nights = [...frame.querySelectorAll(".ba-night")];
     frame.querySelectorAll("[data-light-set]").forEach((b) => b.addEventListener("click", () => {
-      frame.dataset.light = b.dataset.lightSet;
       frame.querySelectorAll("[data-light-set]").forEach((o) => o.setAttribute("aria-pressed", String(o === b)));
+      const ready = b.dataset.lightSet === "night" ? Promise.all(nights.map((i) => i.decode().catch(() => {}))) : Promise.resolve();
+      ready.then(() => { frame.dataset.light = b.dataset.lightSet; });
     }));
     range.addEventListener("keydown", takeOver);
     range.addEventListener("input", () => { takeOver(); set(Number(range.value)); });

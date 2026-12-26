@@ -1,0 +1,20 @@
+{
+  "_about": "Room Studio's sample rooms, recognised by the SHA-256 of their file in frontend/store/static/store/img/. 'light' is the photo's own time of day; 'ready' lists the other-light pictures shipped in this folder. Other-light pictures missing here are made by the image model the first time and kept in /data/_light/.",
+  "17261c492957fcece0c743f88a33be341c77a9870cacd89b92901eed3c9dd682": {
+    "name": "sample_room",
+    "light": "day",
+    "ready": {
+      "night": "sample_room-night.jpg"
+    }
+  },
+  "67d199513d60d9694c853facfd1053a907edac7073be46c11a810754549b8bd3": {
+    "name": "sample_apartment",
+    "light": "day",
+    "ready": {}
+  },
+  "d8b7a7a322920efde183ae60a45536e91b4743d6e07bbfc7f3eee28dfaeb13db": {
+    "name": "sample_lounge",
+    "light": "day",
+    "ready": {}
+  }
+}

@@ -123,6 +123,8 @@ def studio_image(request, room_id):
     query = f"visitor={visitor_id(request)}"
     if request.GET.get("render", "").isalnum():
         query += f"&render={request.GET['render']}"
+    if request.GET.get("light") in ("day", "night"):          # the room photo at the other time of day
+        query += f"&light={request.GET['light']}"
     try:
         with urllib.request.urlopen(f"{settings.STUDIO_URL}/rooms/{room_id}/image?{query}", timeout=15) as r:
             response = HttpResponse(r.read(), content_type="image/jpeg")
@@ -130,6 +132,18 @@ def studio_image(request, room_id):
         return HttpResponse(status=404)
     response["Cache-Control"] = "private, max-age=3600"
     return response
+
+
+@require_GET
+def studio_light(request, room_id):
+    """The room photo's time of day, and whether its other version (made in the background) is ready."""
+    try:
+        with urllib.request.urlopen(f"{settings.STUDIO_URL}/rooms/{room_id}/light?visitor={visitor_id(request)}", timeout=15) as r:
+            return JsonResponse(json.loads(r.read()))
+    except urllib.error.HTTPError as e:
+        return JsonResponse({"error": "This room photo wasn't found. It may have expired; upload it again."}, status=404 if e.code == 404 else 502)
+    except (urllib.error.URLError, TimeoutError, ValueError):
+        return JsonResponse({"error": "Room Studio is unavailable right now. Please try again."}, status=502)
 
 
 @require_GET

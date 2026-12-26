@@ -14,13 +14,20 @@ visitor id from the visitor's session, and every room is tied to the visitor who
     POST /rooms/{room_id}/ask              {visitor, messages, product_ids?, source?} -> reply + product cards
     POST /rooms/{room_id}/plan             {visitor, budget, wishes?, source?} -> a set of products within the budget
     GET  /rooms/{room_id}/image?visitor=…&render=r1                -> the photo or a preview (JPEG)
+    GET  /rooms/{room_id}/image?visitor=…&light=night              -> the photo at the other time of day, once it's made
+    GET  /rooms/{room_id}/light?visitor=…                          -> the photo's time of day, and whether its other
+                                                                      version is ready (made in the background after upload)
     GET  /shops/search?visitor=…&q=…                               -> listings from the online shops
 
 source is "store" (CheeBag's own products, the default) or "shops" (online shops, see shops.py).
 Product ids are text: "123" for our products, "s1a2b3c4d5e6f" for shop listings.
 """
+import io
 import os
 import re
+import shutil
+import threading
+import time
 from collections import Counter
 from datetime import date
 from typing import Annotated, Literal
@@ -28,6 +35,7 @@ from typing import Annotated, Literal
 import anthropic
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import FileResponse
+from PIL import Image
 from pydantic import BaseModel, ConfigDict, Field
 
 from . import catalog, check, layout, rooms, shops, store, vision
@@ -213,8 +221,79 @@ def analyze(room_id: str, body: VisitorIn):
         except anthropic.AnthropicError as e:
             print(f"Claude API error: {e!r}")
             raise HTTPException(502, "CHEE couldn't look at the photo right now. Please try again.")
+        meta["light"] = meta.get("light") or meta["analysis"].get("lighting")
         rooms.save_meta(meta)
+    start_other(meta)                     # the photo at the other time of day, made in the background
     return meta["analysis"]
+
+
+# ---------- the room photo at the other time of day (night for a day photo, day for a night one) ----------
+
+def photo_light(meta):
+    """The photo's time of day: a sample's known one, else CHEE's read of it, else a rough guess from its brightness."""
+    light = meta.get("light") or (meta.get("analysis") or {}).get("lighting")
+    if light not in rooms.OTHER:
+        grey = Image.open(io.BytesIO(rooms.room_photo(meta))).convert("L").resize((64, 64))
+        light = "night" if sum(grey.getdata()) / 4096 < 80 else "day"
+    return light
+
+
+def other_state(meta):
+    """'ready', 'working', 'failed' (with a message) or 'none' (not started)."""
+    if rooms.other_path(meta).exists():
+        return "ready", None
+    failed, working = rooms.other_marker(meta, "failed"), rooms.other_marker(meta, "working")
+    if failed.exists():
+        return "failed", failed.read_text()
+    if working.exists() and time.time() - working.stat().st_mtime < 300:
+        return "working", None
+    return "none", None
+
+
+def start_other(meta):
+    """Make the photo's other-light version once, in the background. A sample room uses the picture we already
+    have; any other photo goes to the image model, counted against all visitors' daily previews (not this one's)."""
+    light = photo_light(meta); other = rooms.OTHER[light]
+    if other_state(meta)[0] in ("ready", "working", "failed"):
+        return
+    ready = rooms.sample_other(meta, other)
+    if ready:
+        shutil.copyfile(ready, rooms.other_path(meta))
+        return
+    today = date.today().isoformat()
+    if usage[(today, "render", "*")] >= TOTALS["render"]:
+        rooms.other_marker(meta, "failed").write_text("The demo has made all of today's previews, so the "
+                                                      f"{other} view of your room isn't available today.")
+        return
+    usage[(today, "render", "*")] += 1
+    rooms.other_marker(meta, "working").write_text(other)
+
+    def make():
+        try:
+            photo = rooms.room_photo(meta)
+            jpeg = provider.render(photo, [], None, photo, light=other)
+            tmp = rooms.other_path(meta).with_suffix(".tmp")
+            tmp.write_bytes(jpeg); tmp.replace(rooms.other_path(meta))
+            rooms.keep_sample_other(meta, other, jpeg)
+        except Exception as e:                       # ImageError, or the room expired meanwhile
+            print(f"Other-light view failed: {e!r}")
+            usage[(today, "render", "*")] -= 1
+            try:
+                rooms.other_marker(meta, "failed").write_text(f"The {other} view of your room couldn't be made right now.")
+            except OSError:
+                pass
+        finally:
+            rooms.other_marker(meta, "working").unlink(missing_ok=True)
+    threading.Thread(target=make, daemon=True).start()
+
+
+@app.get("/rooms/{room_id}/light")
+def light(room_id: str, visitor: str = Query(min_length=10, max_length=64)):
+    meta = room_or_404(room_id, visitor)
+    start_other(meta)                     # in case analyze never ran (e.g. CHEE was unavailable)
+    state, message = other_state(meta)
+    photo = photo_light(meta)
+    return {"photo": photo, "other": rooms.OTHER[photo], "state": state, "message": message}
 
 
 @app.post("/rooms/{room_id}/render")
@@ -368,8 +447,13 @@ def ask(room_id: str, body: AskIn):
 
 
 @app.get("/rooms/{room_id}/image")
-def image(room_id: str, visitor: str = Query(min_length=10, max_length=64), render: str | None = None):
+def image(room_id: str, visitor: str = Query(min_length=10, max_length=64), render: str | None = None,
+          light: Literal["day", "night"] | None = None):
     meta = room_or_404(room_id, visitor)
+    if render is None and light and light != photo_light(meta):       # the photo at the other time of day
+        if not rooms.other_path(meta).exists():
+            raise HTTPException(404, f"The {light} view of your room isn't ready yet.")
+        return FileResponse(rooms.other_path(meta), media_type="image/jpeg")
     try:
         return FileResponse(rooms.image_path(meta, render), media_type="image/jpeg")
     except rooms.RoomError as e:

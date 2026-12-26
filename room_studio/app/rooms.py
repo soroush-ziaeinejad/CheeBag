@@ -1,8 +1,13 @@
 """Uploaded room photos and their previews.
 
-Each room is a folder on disk: room.jpg, the previews (render-*.jpg) and meta.json.
+Each room is a folder on disk: room.jpg, the previews (render-*.jpg) and meta.json, and room-other.jpg:
+the same photo at the other time of day (night for a day photo, day for a night one; see main.py).
 Nothing goes into PostgreSQL, and every folder is deleted after ROOM_KEEP_HOURS.
+
+The sample rooms are recognised by their file's SHA-256 (samples/manifest.json). Their other-light pictures are
+shipped in samples/ or, once the image model has made them, kept in DATA_DIR/_light/ for good.
 """
+import hashlib
 import io
 import json
 import os
@@ -20,6 +25,10 @@ MAX_UPLOAD_BYTES = 8 * 1024 * 1024
 MAX_SIDE = 1600                        # big enough for a good preview, small enough to keep Claude cheap
 Image.MAX_IMAGE_PIXELS = 40_000_000    # refuse "decompression bomb" images
 ROOM_ID = re.compile(r"^[A-Za-z0-9_-]{16}$")
+OTHER = {"day": "night", "night": "day"}
+SAMPLES_DIR = Path(__file__).parent / "samples"
+SAMPLES = {k: v for k, v in json.loads((SAMPLES_DIR / "manifest.json").read_text()).items() if not k.startswith("_")}
+LIGHT_CACHE = DATA_DIR / "_light"      # other-light pictures of the samples made by the image model (never cleaned up)
 
 
 class RoomError(Exception):
@@ -47,6 +56,8 @@ def save_room(data, visitor):
     except Exception:
         raise RoomError("bad_image", "That file isn't a photo we can use. Please upload a JPG, PNG or WebP.")
     image.thumbnail((MAX_SIDE, MAX_SIDE))
+    sample = hashlib.sha256(data).hexdigest()            # one of our sample rooms? (the browser sends its file as is)
+    sample = sample if sample in SAMPLES else None
 
     cleanup()
     room_id = secrets.token_urlsafe(12)                  # 16 characters, unguessable
@@ -54,7 +65,8 @@ def save_room(data, visitor):
     folder.mkdir(parents=True)
     image.save(folder / "room.jpg", "JPEG", quality=88)
     meta = {"room_id": room_id, "visitor": visitor, "created": time.time(),
-            "width": image.width, "height": image.height, "analysis": None, "renders": []}
+            "width": image.width, "height": image.height, "analysis": None, "renders": [],
+            "sample": sample, "light": SAMPLES[sample]["light"] if sample else None}
     save_meta(meta)
     return meta
 
@@ -94,11 +106,40 @@ def image_path(meta, render_id=None):
     return _folder(meta["room_id"]) / f"render-{render_id}.jpg"
 
 
+def other_path(meta):
+    """The room photo at the other time of day (it may not exist yet)."""
+    return _folder(meta["room_id"]) / "room-other.jpg"
+
+
+def other_marker(meta, kind):
+    """other.working (being made) or other.failed (holds the message) next to the room's photos."""
+    return _folder(meta["room_id"]) / f"other.{kind}"
+
+
+def sample_other(meta, light):
+    """For a sample room: its picture at `light` if we have one (shipped, or made earlier and kept), else None."""
+    sample = SAMPLES.get(meta.get("sample") or "")
+    if not sample:
+        return None
+    shipped = SAMPLES_DIR / sample["ready"].get(light, "-")
+    kept = LIGHT_CACHE / f"{sample['name']}-{light}.jpg"
+    return shipped if shipped.is_file() else kept if kept.is_file() else None
+
+
+def keep_sample_other(meta, light, jpeg_bytes):
+    """Keep a sample room's other-light picture for everyone who tries that sample later."""
+    sample = SAMPLES.get(meta.get("sample") or "")
+    if sample:
+        LIGHT_CACHE.mkdir(parents=True, exist_ok=True)
+        tmp = LIGHT_CACHE / f".{sample['name']}-{light}.tmp"
+        tmp.write_bytes(jpeg_bytes); tmp.replace(LIGHT_CACHE / f"{sample['name']}-{light}.jpg")
+
+
 def cleanup():
     """Delete rooms older than KEEP_HOURS. Called on every upload, so no scheduler is needed."""
     if not DATA_DIR.exists():
         return
     limit = time.time() - KEEP_HOURS * 3600
     for folder in DATA_DIR.iterdir():
-        if folder.is_dir() and folder.stat().st_mtime < limit:
+        if folder.is_dir() and not folder.name.startswith("_") and folder.stat().st_mtime < limit:   # _light stays
             shutil.rmtree(folder, ignore_errors=True)

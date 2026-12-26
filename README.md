@@ -34,13 +34,23 @@
 | ✅ **Find products** | Searches the catalogue by need, budget, category and stock, and only mentions products the store really has. |
 | ✅ **Track orders** | Status, carrier, tracking number and delivery dates, for the signed-in customer's orders only. |
 | ✅ **Cancel, safely** | Checks every seller's cancellation rules, shows a confirmation card with the refund and any fee, and changes nothing until the customer clicks **Confirm**. |
-| ✅ **Room Studio** | Upload a photo of your room in its own tab: CHEE describes its style and colours, lists the furniture already there, suggests what's missing and why, picks a set close to your budget, and shows products in your room (an AI preview made with Google's Gemini image model) that you can move and recolour. Products come from CheeBag's catalogue or from 14 Canadian online shops (via Google Shopping). |
+| ✅ **Room Studio** | Upload a photo of your room in its own tab: CHEE describes its style and colours, lists the furniture already there, suggests what's missing and why, picks a set close to your budget, and shows products in your room (an AI preview made with Google's Gemini image model) that you can move, recolour or remove, by day or at night. Products come from CheeBag's catalogue or from 14 Canadian online shops (via Google Shopping). |
 | ✅ **Policy answers with sources** | Returns, shipping, warranty and cancellation questions answered from each seller's policy PDF, naming the seller and section (RAG with Chroma). |
 | ✅ **Order from the chat** | Ask CHEE for products and she shows a confirmation card with the items, total and your saved address (which you can change). Nothing is ordered until you click **Place order**. You can also use the shopping cart. Demo only: no real money is charged. |
 
 <p align="center">
-  <img src="assets/readme/landing.png" alt="The CheeBag landing page" width="88%">
+  <img src="assets/readme/features.jpg" alt="CHEE's and Room Studio's features on the CheeBag home page" width="92%">
 </p>
+
+## Room Studio, by day and at night
+
+<p align="center">
+  <img src="assets/readme/day-night.jpg" alt="The sample bedroom empty and furnished by Room Studio, by day and at night" width="92%">
+</p>
+
+- **Day / Night switches your own photo too**, not only the previews. The other version of a new photo is made in the background right after the upload, so it's usually ready by the time you switch.
+- **A photo taken at night gets a Day view instead.** Claude's room analysis says whether the photo was taken by day or at night (with a brightness check as a fallback).
+- **The sample rooms' other views are made once and kept**, so they're ready for every visitor.
 
 ## How it works
 
@@ -159,6 +169,6 @@ The database builds itself from the CSVs on first start. To reset the demo data:
 
 Built by [Soroush Ziaeinejad](https://github.com/soroush-ziaeinejad), PhD in Computer Science.
 
-Room Studio's sample room photo is by [Salvo Media](https://unsplash.com/photos/empty-room-with-white-walls-hardwood-floor-and-high-windows-bG8rvtDeExE) on Unsplash.
+Room Studio's sample room photos are by [Salvo Media](https://unsplash.com/photos/empty-room-with-white-walls-hardwood-floor-and-high-windows-bG8rvtDeExE), [Point3D Commercial Imaging](https://unsplash.com/photos/brown-wooden-parquet-floor-and-white-wall-aeTexYQKsuk) and [dada design](https://unsplash.com/photos/a-living-room-with-a-couch-and-a-table-9KGB4HspwsM) on Unsplash.
 
 This is a portfolio demo. Customers, orders, payments and sellers are fictional, and the seller policies are demonstration documents, not legal terms.

@@ -15,7 +15,8 @@ touching the rest of the service:
            remove: take this item out of the preview. fix: what the check (check.py) found wrong with this item.
     note: an extra change in the customer's words, e.g. "put the kettle on the counter".
     previous_jpeg: an earlier preview to adjust instead of starting again from the room photo.
-    light: "night" or "day" to show the same preview at another time of day (only with previous_jpeg; items unused).
+    light: "night" or "day" to show the same preview (or the room photo itself) at another time of day
+           (only with previous_jpeg, which is that picture; items unused).
 
 IMAGE_PROVIDER picks one: "gemini" (Google's Nano Banana, needs GEMINI_API_KEY) or "demo"
 (no AI: pastes the product photos onto the room, so everything works without a key).
@@ -182,6 +183,8 @@ class DemoProvider:
             image = Image.open(io.BytesIO(previous_jpeg)).convert("RGB")
             if light == "night":
                 image = Image.blend(ImageEnhance.Brightness(image).enhance(0.45), Image.new("RGB", image.size, (20, 30, 70)), 0.25)
+            else:
+                image = ImageEnhance.Brightness(image).enhance(1.9)
             out = io.BytesIO()
             image.save(out, "JPEG", quality=88)
             return out.getvalue()

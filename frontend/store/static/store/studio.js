@@ -34,7 +34,10 @@
   state = fresh();
   try { state = { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) || "{}") }; } catch (e) {}
   if (state.owner !== owner) { state = undefined; state = fresh(); }    // another customer's studio: start clean
-  state.night = false;
+  // Day / Night: state.light is the time of day on screen (null: the photo's own); state.roomLight is what the
+  // server says about the photo (its own time of day, and whether its other version is ready)
+  state.light = null; delete state.night;
+  (state.renders || []).forEach((r) => { if (r.nightId && !r.altId) r.altId = r.nightId; delete r.nightId; });   // older state
   if (!Array.isArray(state.items)) state.items = [];
   if (state.product) { if (!state.items.length) state.items = [state.product]; delete state.product; }   // older single-product state
   const newRoom = () => ({ ...fresh(), items: state.items });   // a new photo keeps the chosen products
@@ -165,8 +168,26 @@
     const box = $("[data-st-analysis]");
     box.replaceChildren(node("p", "st-small", "CHEE is looking at your room…"));
     try { state.analysis = await api(roomUrl("analyze")); save(); }
-    catch (e) { box.replaceChildren(node("p", "st-small err", e.message)); return; }
+    catch (e) { box.replaceChildren(node("p", "st-small err", e.message)); watchRoomLight(); return; }
     drawAnalysis();
+    watchRoomLight();          // the photo's other-light version is being made in the background
+  }
+
+  // ---------- the room photo at the other time of day (made in the background after the upload) ----------
+  const baseLight = () => state.roomLight?.photo || "day";       // the photo's own time of day
+  const viewLight = () => state.light || baseLight();
+  const isAlt = () => viewLight() !== baseLight();
+  let lightTimer = null;
+  async function watchRoomLight(tries = 60) {
+    clearTimeout(lightTimer);
+    if (!state.room) return;
+    const room = state.room;
+    try { state.roomLight = await api(roomUrl("light"), { method: "GET" }); }
+    catch (e) { if (room === state.room) { state.roomLight = { ...(state.roomLight || {}), state: "failed", message: e.message }; drawPhoto(); } return; }
+    if (room !== state.room) return;                              // another photo meanwhile
+    save();
+    if (!current()) drawPhoto();                                  // "Your room" is showing: it may switch now
+    if (state.roomLight.state === "working" && tries > 0) lightTimer = setTimeout(() => watchRoomLight(tries - 1), 3000);
   }
 
   // the description with its key words in bold (materials, colours, light, the room's main features); text nodes only
@@ -247,10 +268,12 @@
   function drawPhoto() {
     const img = $("[data-st-img]"), sw = $("[data-st-switch]"), cap = $("[data-st-caption]");
     const shown = state.renders.find((r) => r.id === state.showing);
-    const night = !!(shown && state.night && shown.nightId);
-    img.src = roomUrl("image") + (shown ? `?render=${night ? shown.nightId : shown.id}` : "");
-    $("[data-st-light]").hidden = !shown;
-    studio.querySelectorAll("[data-st-light-btn]").forEach((b) => b.setAttribute("aria-pressed", String((b.dataset.stLightBtn === "night") === night)));
+    const alt = isAlt(), other = state.roomLight?.other || "night", roomReady = state.roomLight?.state === "ready";
+    const roomMaking = alt && ["working", "none"].includes(state.roomLight?.state || "none");
+    // a preview: its other-light version once made; "Your room": the photo at the other time of day once it's ready
+    img.src = roomUrl("image") + (shown ? `?render=${alt && shown.altId ? shown.altId : shown.id}` : alt && roomReady ? `?light=${other}` : "");
+    $("[data-st-light]").hidden = !state.room;
+    studio.querySelectorAll("[data-st-light-btn]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.stLightBtn === viewLight())));
     sw.replaceChildren();
     if (state.renders.length) {
       const [prev, last] = state.renders.slice(-2).length === 2 ? state.renders.slice(-2) : [null, state.renders[0]];
@@ -259,13 +282,26 @@
       choices.push([last.updated ? "Updated" : `With ${short(last.label)}`, last.id]);
       choices.forEach(([label, id]) => {
         const b = node("button", state.showing === id ? "on" : "", label); b.type = "button";
+        if (id ? altMaking(id) : roomMaking) { b.classList.add("making"); b.title = `Its ${viewLight()} view is being made`; }
         b.addEventListener("click", () => { state.showing = id; selected = null; save(); drawPhoto(); });
         sw.append(b);
       });
     }
     drawPins(); drawAdjust(); drawLayout();
-    cap.textContent = !shown ? "" : shown.demo ? "Demo preview: no image model is set up yet."
-      : night ? "Night view (AI preview). Switch to Day to make changes." : "AI preview: the real products and their sizes may differ.";
+    // the other-light view of what's showing is still being made: say so over the picture
+    const makingNow = shown ? altMaking(shown.id) : roomMaking;
+    $("[data-st-making]").hidden = !makingNow;
+    $("[data-st-making-title]").textContent = `Making the ${viewLight()} view of ${shown ? "this preview" : "your room"}…`;
+    const word = (l) => l[0].toUpperCase() + l.slice(1);
+    cap.textContent = !shown
+      ? (!alt ? "" : roomReady ? `${word(viewLight())} view of your room (AI preview).`
+         : state.roomLight?.state === "failed" ? (state.roomLight.message || `The ${viewLight()} view of your room couldn't be made.`)
+         : `Making the ${viewLight()} view of your room…`)
+      : alt && !shown.altId && shown.altError ? shown.altError
+      : alt && !shown.altId && altMaking(shown.id) ? `Making the ${viewLight()} view of this preview…`
+      : shown.demo ? "Demo preview: no image model is set up yet."
+      : alt && shown.altId ? `${word(viewLight())} view (AI preview). Switch to ${word(baseLight())} to make changes.`
+      : "AI preview: the real products and their sizes may differ.";
   }
   const short = (name) => (name.length > 28 ? name.slice(0, 26) + "…" : name);
 
@@ -457,7 +493,7 @@
       state.renders.push({ id: data.render_id, label: items.length > 1 ? `${items.length} products` : items[0].name,
                            demo: data.demo, items, edits, notes: data.layout_notes || "", warnings,
                            info: infoFrom(data, {}), checked: data.checked, fixed: data.fixed || [] });
-      state.showing = data.render_id; state.left = data.renders_left;
+      state.showing = data.render_id; state.left = data.renders_left; state.light = null;
       save(); drawPhoto();
       await pictureLoaded();
     } catch (e) { showError(e); }
@@ -467,7 +503,8 @@
 
   // ---------- adjusting a preview: click an item on the picture, recolour / remove / drag it, update ----------
   const current = () => state.renders.find((r) => r.id === state.showing);
-  const nightOn = () => !!(state.night && current()?.nightId);
+  // a preview's other-light view (or one being made): look, don't edit
+  const nightOn = () => !!(isAlt() && current() && (current().altId || altMaking(current().id)));
   const cap = (c) => c[0].toUpperCase() + c.slice(1);
   const PREVIEW_STEPS = [[8, "Drawing your products into the room…"], [35, "Checking each product against its photo…"],
                          [55, "Fixing what didn't match…"]];
@@ -676,7 +713,7 @@
     $("[data-st-tray-title]").textContent = "In this preview";
     $("[data-st-selected]").hidden = true; $("[data-st-tray-empty]").hidden = true;
     const help = $("[data-st-adjust-help]"); help.hidden = false;
-    help.textContent = night ? "This is the night view. Switch to Day to make changes."
+    help.textContent = night ? `${render.altId ? "This is" : "CHEE is making"} the ${viewLight()} view. Switch to ${cap(baseLight())} to make changes.`
       : "Drag a dot on the picture to move an item. Click a dot or a thumbnail for its colour and Remove, add new picks, then update.";
     const live = render.items.filter((i) => !(render.edits[i.id] || {}).remove);
     $("[data-st-count]").textContent = `${live.length + adds.length} of ${MAX_ITEMS} · total ${money(total([...live, ...adds]))} CAD`;
@@ -762,11 +799,11 @@
       });
       const warnings = [...(render.warnings || []).filter((w) => kept.some((k) => k.name === w.name)),
         ...(data.layout || []).filter((l) => l.warning).map((l) => ({ name: kept.find((k) => String(k.id) === String(l.product_id))?.name || "", text: l.warning }))];
-      state.renders.push({ ...render, id: data.render_id, demo: data.demo, items: kept, edits: newEdits, info, nightId: null,
+      state.renders.push({ ...render, id: data.render_id, demo: data.demo, items: kept, edits: newEdits, info, altId: null,
                            checked: data.checked, fixed: data.fixed || [], warnings, notes: data.layout_notes || render.notes,
                            label: `${kept.length} products`, updated: true });
       state.items = [...kept];                // the picks are now what's in the picture
-      state.showing = data.render_id; state.left = data.renders_left; state.night = false;
+      state.showing = data.render_id; state.left = data.renders_left; state.light = null;
       $("[data-st-note]").value = ""; save(); drawPhoto();
       await pictureLoaded();
     } catch (e) { showError(e); }
@@ -774,21 +811,40 @@
     btn.disabled = false; busy = false; drawAdjust(); drawSelected();
   }
 
-  // the same preview at night (made once, then it's a switch); "Day" is the preview as it was made
+  // Day / Night. "Your room": the photo at the other time of day, made in the background after the upload.
+  // A preview: its other-light view is made on first use. The one showing is made first (with the loading screen),
+  // then the other versions in the switch are made in the background, so every version has it.
+  const altJobs = new Set();                                        // preview ids whose other-light view is being made
+  const altMaking = (id) => altJobs.has(id);
+  function makeAlt(id) {
+    const r = state.renders.find((x) => x.id === id);
+    if (!r || !r.items || r.altId || altJobs.has(id)) return Promise.resolve();
+    const light = baseLight() === "day" ? "night" : "day";
+    altJobs.add(id); delete r.altError; drawPhoto();
+    return api(roomUrl("render"), { json: { product_ids: r.items.map((i) => String(i.id)), based_on: id, light } })
+      .then((data) => { const now = state.renders.find((x) => x.id === id); if (now) now.altId = data.render_id; state.left = data.renders_left; })
+      .catch((e) => { const now = state.renders.find((x) => x.id === id);
+                      if (now) now.altError = `The ${light} view of this preview couldn't be made: ${e.message}`; })
+      .finally(() => { altJobs.delete(id); save(); if (!busy) { drawPhoto(); drawSelected(); } });
+  }
   async function setLight(light) {
-    const render = current();
-    if (busy || !render) return;
+    if (busy || !state.room) return;
     selected = null;
-    if (light === "day" || render.nightId) { state.night = light === "night"; save(); return drawPhoto(); }
-    busy = true; clearBanner();
-    loading(true, "CHEE is turning the lights on…");
-    try {
-      const data = await api(roomUrl("render"), { json: { product_ids: render.items.map((i) => String(i.id)), based_on: render.id, light: "night" } });
-      render.nightId = data.render_id; state.night = true; state.left = data.renders_left;
-      save(); drawPhoto();
-      await pictureLoaded();
-    } catch (e) { showError(e); }
-    loading(false); busy = false; drawSelected();
+    state.light = light === baseLight() ? null : light; save();
+    drawPhoto();
+    if (!isAlt()) return;
+    if (state.roomLight?.state !== "ready") watchRoomLight();
+    const first = current(), room = state.room;
+    if (first && first.items && !first.altId && !altMaking(first.id)) {
+      busy = true; clearBanner();
+      loading(true, light === "night" ? "CHEE is turning the lights on…" : "CHEE is letting the daylight in…");
+      await makeAlt(first.id);
+      if (first.altError && !first.altId) { state.light = null; save(); banner("error", first.altError, "Couldn't change the light"); delete first.altError; }
+      drawPhoto(); await pictureLoaded();
+      loading(false); busy = false; drawSelected();
+      if (!isAlt() || state.room !== room) return;
+    }
+    state.renders.slice(-2).forEach((r) => makeAlt(r.id));        // the other versions, in the background
   }
 
   // ---------- 3. let CHEE pick a set for a budget ----------
@@ -964,7 +1020,7 @@
     let next;
     try { next = JSON.parse(e.newValue || "{}"); } catch (err) { return; }
     if (next.owner && next.owner !== owner) return location.reload();    // another demo customer now: load them
-    state = { ...fresh(), ...next, night: state.night }; selected = null; draw();
+    state = { ...fresh(), ...next, light: state.light }; selected = null; draw();
   });
 
   // "New chat" clears the studio too: a fresh start for the demo
@@ -976,4 +1032,5 @@
   });
 
   draw();
+  if (state.room) watchRoomLight();      // the photo's time of day, and its other version if it's ready by now
 })();
