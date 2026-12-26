@@ -4,3 +4,4 @@ anthropic==2.4.0
 httpx==0.28.1
 chromadb==1.5.9
 pypdf==6.17.0
+tokenizers==0.23.3
