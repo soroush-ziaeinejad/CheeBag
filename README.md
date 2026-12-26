@@ -21,6 +21,10 @@
 
 **CheeBag** is a full-stack demo store built around **CHEE**, a shopping assistant powered by Claude. CHEE doesn't just chat: it searches the live catalogue, looks up the signed-in customer's orders, and can cancel an order, but only after the customer presses a button that the model itself can never press.
 
+
+https://github.com/user-attachments/assets/93bacb2f-44ed-483e-8fc0-88724b2f2e16
+
+
 <p align="center">
   <img src="assets/readme/cancel-demo-board.gif" alt="Picking a demo shopper, asking CHEE to cancel the latest order, reviewing the confirmation card, and confirming" width="92%">
 </p>
